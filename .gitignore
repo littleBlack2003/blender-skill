@@ -6,6 +6,7 @@ __pycache__/
 *.blend*
 /output*/
 /runs/
+/blender-????????/
 *.exr
 *.mp4
 *.png

@@ -15,7 +15,7 @@ This is an independent, host-neutral project, not an official distribution of DS
 | Portable skill | Discovery checked in Pi and Codex | Run an independent agent session in each client |
 | Background Blender | Implemented | CLI tests cover custom jobs, saved scenes, previews, failed checks and incomplete checks |
 | Reference tools | Partial | A single profile helper runs on a test mesh; validate against calibrated photos separately |
-| Local MCP | Planned | Verify handshakes, tool discovery, job errors and image return on both clients |
+| Local MCP | Headless subset implemented | Pi CLI discovery + bundled MCP client and Codex app-server exercised real tools and returned PNGs. SDK tests cover cancellation, timeout, rejected requests and failed inspections. |
 | GUI editing | Planned | Isolated session ownership, snapshots, recovery and human pause before live writes |
 | Operations catalog | Not ported | Check each family against the pinned revision; distinguish skipped from passing tests |
 

@@ -4,7 +4,7 @@
 
 A portable Blender modeling skill for Pi and Codex. Run local `bpy` scripts, render previews, then reopen the saved file in a separate Blender process to check the geometry. The CLI also works without an AI client, DSH, a server or a Blender add-on.
 
-**Early headless preview.** This is not the complete DSH plugin. Live GUI control, MCP and the full operation catalog are not yet available.
+**v0.2 headless preview.** Use the standalone CLI or the [optional local MCP server](docs/mcp.md) for Pi and Codex. This is not the complete DSH plugin. Live GUI control and the full operation catalog are not yet available.
 
 ![Isometric render of the four-hole aluminum plate produced by the demo](docs/plate.jpg)
 
@@ -36,17 +36,19 @@ Copy the whole [blender-modeling](skills/blender-modeling/) directory into `.age
 - Pi: `/skill:blender-modeling Run the plate demo, open the previews and summarize the inspection.`
 - Codex: `$blender-modeling Create a 75 mm diameter vessel with a 3 mm wall. Save the scene and show two renders.`
 
-The client needs permission to run local commands. Visual review needs image support. Check [the script contract](skills/blender-modeling/references/workflow.md) for a minimal example.
+The CLI needs local command access. Visual review needs image support. Check [the script contract](skills/blender-modeling/references/workflow.md) for a minimal example. With [MCP configured](docs/mcp.md), `blender_session`, `blender_run`, `blender_inspect` and `blender_see` expose job control, mesh reports and actual PNG images. Custom Python is disabled by default on MCP.
 
 ## Use your own scene or script
 
 ```sh
 python skills/blender-modeling/scripts/blender_cli.py run build.py --out runs/model -- --width-mm 80
 python skills/blender-modeling/scripts/blender_cli.py inspect runs/model/model.blend --out runs/check
+python skills/blender-modeling/scripts/blender_cli.py preview runs/model/model.blend --out runs/clay
 python skills/blender-modeling/scripts/blender_cli.py run revise.py --input original.blend --out runs/revision
 ```
 
 - `run` explicitly executes a trusted script. A zero exit here means execution, **not** acceptance. The script is responsible for saving its outputs.
+- `preview` renders three 640 × 480 neutral clay views without saving the input. It snapshots visible, render-enabled meshes on the current frame in the active view layer. It omits separate instances, non-mesh objects and render-only modifiers; it does not reproduce the original materials or cameras.
 - Generic `inspect` reports evaluated mesh bounds and topology. It tests face presence and zero-length/area degeneracy, not watertightness, self-intersection, manufacturability or visual likeness. Check scene scale, particularly with unitless files.
 - For inspection, read `verdict`, `checks` and `limitations`: `pass` (exit 0), `fail` (2), `degraded` (3). Execution errors return 1; invalid CLI syntax can also return 2 without a report.
 
@@ -54,6 +56,6 @@ python skills/blender-modeling/scripts/blender_cli.py run revise.py --input orig
 
 ## Verification
 
-Run `python -m unittest discover -s tests -v` with a local Blender install. Tested on Windows, Python 3.12 and Blender 5.0.0. Pi 1.8.0 and Codex CLI 0.176.0-alpha.10 detected the skill in a temporary trusted project. This checks discovery, not a full agent session. Blender 4.2, Linux and macOS still need validation.
+Run `python -m unittest discover -s tests -v` with a local Blender install. Tested on Windows, Python 3.12 and Blender 5.0.0. Pi 1.8.0 and Codex CLI 0.176.0-alpha.10 detected the skill in a temporary trusted project. Pi's bundled MCP client and Codex app-server also called Blender tools and returned byte-verified PNGs. These were protocol tests, not autonomous model sessions. Blender 4.2, Linux and macOS still need validation.
 
 See [UPSTREAM.md](UPSTREAM.md) for scope and third-party licenses.

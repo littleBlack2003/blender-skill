@@ -1,0 +1,2 @@
+# Optional stdio server and SDK integration tests only. Never install inside Blender.
+mcp==1.30.0

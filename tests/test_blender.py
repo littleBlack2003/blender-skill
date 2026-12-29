@@ -64,6 +64,11 @@ bpy.ops.wm.save_as_mainfile(filepath=str(Path(out) / 'scene.blend'))
         helper = SKILL / 'references' / 'upstream' / 'side_profile.py'
         self.cli('run', script, '--out', 'build', '--', helper)
         source = self.root / 'build' / 'scene.blend'
+        before = hashlib.sha256(source.read_bytes()).digest()
+        self.cli('preview', source, '--out', 'clay')
+        for view in ('front', 'isometric', 'top'):
+            self.assertGreater((self.root / 'clay' / f'{view}.png').stat().st_size, 1024)
+        self.assertEqual(hashlib.sha256(source.read_bytes()).digest(), before)
         self.cli('inspect', source, '--out', 'audit')
         data = report(self.root / 'audit')
         self.assertEqual(data['verdict'], 'pass')
@@ -80,6 +85,8 @@ bpy.ops.wm.save_as_mainfile(filepath=str(out / 'empty.blend'))
         self.cli('run', script, '--input', source, '--out', 'edit')
         self.cli('inspect', 'edit/empty.blend', '--out', 'incomplete', expected=3)
         self.assertEqual(report(self.root / 'incomplete')['verdict'], 'degraded')
+        self.cli('preview', 'edit/empty.blend', '--out', 'empty-preview', expected=1)
+        self.assertFalse((self.root / 'empty-preview' / 'isometric.png').exists())
 
     def test_script_failure(self):
         script = self.root / 'fail.py'

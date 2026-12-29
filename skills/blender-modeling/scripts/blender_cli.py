@@ -44,14 +44,21 @@ def file_path(value, suffix):
     return path
 
 
-def invoke(exe, *, script=None, source=None, out=None, extra=()):
+def blender_command(exe, *, script=None, source=None, out=None, extra=()):
+    """Build argv for the CLI and stdio server. Never send user arguments through a shell."""
     cmd = [exe, '--background', '--factory-startup', '--disable-autoexec', '--python-exit-code', '1']
     if not script:
-        subprocess.run(cmd + ['--python-expr', 'import bpy; print("Blender API ready:", bpy.app.version_string)'], check=True)
-        return
+        return cmd + ['--python-expr', 'import bpy; print("Blender API ready:", bpy.app.version_string)']
     if source:
         cmd.append(source)
-    cmd.extend(['--python', script, '--', out, *extra])
+    return cmd + ['--python', script, '--', out, *extra]
+
+
+def invoke(exe, *, script=None, source=None, out=None, extra=()):
+    cmd = blender_command(exe, script=script, source=source, out=out, extra=extra)
+    if not script:
+        subprocess.run(cmd, check=True)
+        return
     log = out / (script.stem + '.log')
     with log.open('ab') as stream:
         result = subprocess.run(cmd, cwd=out, stdout=stream, stderr=subprocess.STDOUT)
@@ -68,15 +75,13 @@ def inspect_scene(exe, source, out, length):
     return {'pass': 0, 'fail': 2, 'degraded': 3}[verdict]
 
 
-def check_demo_outputs(out):
-    part = file_path(out / 'part.blend', '.blend')
+def check_views(out):
     for view in ('front', 'top', 'isometric'):
         path = out / f'{view}.png'
         with path.open('rb') as png:
             header = png.read(24)
         if not header.startswith(b'\x89PNG\r\n\x1a\n') or header[16:24] != struct.pack('>II', 640, 480):
             raise ValueError(f'Expected a 640x480 PNG: {path}')
-    return part
 
 
 def main(argv):
@@ -84,14 +89,15 @@ def main(argv):
     parser.add_argument('--blender', help='absolute path to the Blender executable')
     subs = parser.add_subparsers(dest='command', required=True)
     subs.add_parser('doctor', help='check Blender discovery and start bpy')
-    for name in ('demo', 'inspect', 'run'):
+    for name in ('demo', 'inspect', 'preview', 'run'):
         sub = subs.add_parser(name)
         sub.add_argument('--out', type=Path, required=True, help='new output directory (must not exist)')
         if name == 'demo':
             sub.add_argument('--length-mm', type=float, default=100)
-        elif name == 'inspect':
+        elif name in ('inspect', 'preview'):
             sub.add_argument('input', help='saved .blend file')
-            sub.add_argument('--plate-length-mm', type=float, help='apply the sample plate specification')
+            if name == 'inspect':
+                sub.add_argument('--plate-length-mm', type=float, help='apply the sample plate specification')
         else:
             sub.add_argument('script', help='trusted .py file; append script arguments after --')
             sub.add_argument('--input', help='optional existing .blend file')
@@ -117,9 +123,14 @@ def main(argv):
         invoke(exe, script=script, source=source, out=out, extra=extra)
         print('Script exited successfully. Outputs have not been verified.')
         return 0
+    if args.command == 'preview':
+        invoke(exe, script=SCRIPTS / 'preview_scene.py', source=source, out=out)
+        check_views(out)
+        return 0
     if args.command == 'demo':
         invoke(exe, script=SCRIPTS / 'plate.py', out=out, extra=['--length-mm', str(length)])
-        source = check_demo_outputs(out)
+        check_views(out)
+        source = file_path(out / 'part.blend', '.blend')
     return inspect_scene(exe, source, out, length)
 
 
