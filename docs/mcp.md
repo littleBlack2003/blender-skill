@@ -1,6 +1,6 @@
 # Local Blender MCP · 本地配置
 
-Optional stdio server for Pi and Codex. It starts background Blender processes, not a GUI bridge, and opens no port. The standalone CLI does not need these dependencies.
+Optional stdio server for Pi and Codex. By default it starts background Blender processes and opens no port. For open GUI scenes, see [Live Bridge setup · 实时桥接指南](live.md). The standalone CLI does not need these dependencies.
 
 可选服务，仅在本机通过标准输入输出通信。以下示例假设仓库在 `D:/tools/blender-skill`，可信工作目录为 `D:/projects/scene`。请替换为自己的绝对路径。**工作目录必须事先存在**，建议使用只含待处理副本的独立文件夹。
 
@@ -72,7 +72,7 @@ blender_inspect  {"source":"<directory>/part.blend","plate_length_mm":100}
 
 ## Security · 安全边界
 
-All input names must be relative to `--workspace`. Absolute paths, `..` and links resolving outside it are rejected. This limits **tool arguments**, not Blender's filesystem access. Use trusted projects only; a `.blend` may reference other files. The server starts Blender with `--disable-autoexec` and factory startup settings. MCP responses, including returned images, may be forwarded by your client to a model provider.
+For background jobs, all input names must be relative to `--workspace`. Absolute paths, `..` and links resolving outside it are rejected. This limits **tool arguments**, not Blender's filesystem access. Use trusted projects only; a `.blend` may reference other files. The server starts Blender with `--disable-autoexec` and factory startup settings. MCP responses, including returned images, may be forwarded by your client to a model provider.
 
 Custom Python is **disabled by default**. Only a human operator should opt in by adding `"--allow-scripts"` to the server argument array. This grants arbitrary Python execution as your OS user, **not a sandbox**. After review, `blender_run` accepts `{"action":"submit","kind":"script","script":"build.py","args":["--width-mm","80"]}` and an optional `source` path. Follow [the script contract](../skills/blender-modeling/references/workflow.md); check outputs separately.
 

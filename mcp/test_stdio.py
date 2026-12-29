@@ -80,11 +80,17 @@ class StdioTests(unittest.IsolatedAsyncioTestCase):
     async def test_policy_and_cancellation(self):
         async with connect(self.root) as c:
             (self.root / 'test.py').write_text('raise RuntimeError()')
-            self.assertFalse((await call(c, 'blender_session'))['allow_scripts'])
+            session = await call(c, 'blender_session')
+            self.assertFalse(session['allow_scripts'])
+            self.assertEqual(session['mode'], 'headless')
+            self.assertFalse(session['live_python'])
             for tool, args in [
                 ('blender_run', dict(action='submit', kind='script', script='test.py')),
                 ('blender_run', dict(action='submit', kind='demo', length_mm=20)),
                 ('blender_run', dict(action='status', job_id='unknown')),
+                ('blender_session', dict(action='list')),
+                ('blender_inspect', dict(live=True)),
+                ('blender_see', dict(viewpoint='viewport')),
                 ('blender_inspect', dict(source='../other.blend')),
                 ('blender_inspect', dict(source=str(self.root / 'absolute.blend'))),
             ]:

@@ -4,7 +4,7 @@
 
 A portable Blender modeling skill for Pi and Codex. Run local `bpy` scripts, render previews, then reopen the saved file in a separate Blender process to check the geometry. The CLI also works without an AI client, DSH, a server or a Blender add-on.
 
-**v0.2 headless preview.** Use the standalone CLI or the [optional local MCP server](docs/mcp.md) for Pi and Codex. This is not the complete DSH plugin. Live GUI control and the full operation catalog are not yet available.
+**v0.3 live preview.** Use the standalone CLI, [local MCP server](docs/mcp.md), or the optional [Blender Skill Bridge](docs/live.md) to inspect an open scene and capture viewport or camera previews. GUI writes require separate human approval. This is not the complete DSH plugin or its operation catalog.
 
 ![Isometric render of the four-hole aluminum plate produced by the demo](docs/plate.jpg)
 
@@ -38,6 +38,18 @@ Copy the whole [blender-modeling](skills/blender-modeling/) directory into `.age
 
 The CLI needs local command access. Visual review needs image support. Check [the script contract](skills/blender-modeling/references/workflow.md) for a minimal example. With [MCP configured](docs/mcp.md), `blender_session`, `blender_run`, `blender_inspect` and `blender_see` expose job control, mesh reports and actual PNG images. Custom Python is disabled by default on MCP.
 
+## Connect an open Blender window
+
+[Download the Blender extension ZIP](https://github.com/littleBlack2003/blender-skill/raw/main/dist/blender_skill_bridge-0.3.0.zip) · [Setup, permissions and recovery](docs/live.md)
+
+Install the ZIP from disk, enable the extension and choose **3D View → N → Skill → Connect Read Only**. Add `--live` to the MCP server arguments and restart your client. Ask the agent to list instances, attach to the intended one and report the current selection. No network listener or automatic desktop attachment. Without `--live`, the existing headless workflow is unchanged.
+
+| Pi MCP client: live viewport | Codex app-server: camera preview |
+| --- | --- |
+| ![Viewport](docs/live-viewport.jpg) | ![Camera](docs/live-camera.jpg) |
+
+The optional `blender_py` tool requires `--allow-live-python` **and** a matching write approval in Blender. It grants arbitrary code execution as your OS user. Use a project copy. Recovery files are not a sandbox or a guarantee of rollback.
+
 ## Use your own scene or script
 
 ```sh
@@ -56,6 +68,6 @@ python skills/blender-modeling/scripts/blender_cli.py run revise.py --input orig
 
 ## Verification
 
-Run `python -m unittest discover -s tests -v` with a local Blender install. Tested on Windows, Python 3.12 and Blender 5.0.0. Pi 1.8.0 and Codex CLI 0.176.0-alpha.10 detected the skill in a temporary trusted project. Pi's bundled MCP client and Codex app-server also called Blender tools and returned byte-verified PNGs. These were protocol tests, not autonomous model sessions. Blender 4.2, Linux and macOS still need validation.
+Run `python -m unittest discover -s tests -v` with a local Blender install. Tested on Windows, Python 3.12 and Blender 5.0.0. Pi 1.8.0 and Codex CLI 0.176.0-alpha.10 detected the skill in a temporary trusted project. Pi's bundled MCP client and Codex app-server also called Blender tools and returned byte-verified PNGs. These were protocol tests, not autonomous model sessions. With the optional MCP environment, run `python mcp/test_stdio.py` and `python mcp/test_live.py`. The latter requires a graphical desktop and starts a temporary Blender window, testing the packaged extension, client contention, approval, editing, capture, pause and recovery. Blender 4.2, Linux and macOS still need validation.
 
 See [UPSTREAM.md](UPSTREAM.md) for scope and third-party licenses.

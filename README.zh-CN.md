@@ -4,7 +4,7 @@
 
 一套面向 Pi 和 Codex 的通用技能。让 Agent 编写 Blender Python 脚本、在后台执行、生成预览图，再用独立进程重开保存的工程，检查实际几何。命令行工具也可以独立使用，不需要 DSH、服务端、Blender 插件或模型密钥。
 
-**v0.2 后台运行预览版。** 支持命令行和可选的[本地 MCP 服务](docs/mcp.md)。暂未支持接管已打开的 Blender 窗口或完整的上游算子库。
+**v0.3 实时桥接预览版。** 在命令行和[本地 MCP 服务](docs/mcp.md)之外，新增可选的 [Blender 实时桥接](docs/live.md)。可读取打开的场景、选择集和画面，获得单独授权后可直接编辑。尚未移植完整的上游算子库。
 
 ![示例脚本生成的铝合金四孔板](docs/plate.jpg)
 
@@ -56,10 +56,23 @@ $blender-modeling 创建一只直径 75 mm、壁厚 3 mm 的圆筒，保存工�
 
 | 工具 | 当前功能 |
 | --- | --- |
-| `blender_session` | 查询工作目录、脚本权限、最近任务，启动 Blender 自检 |
+| `blender_session` | 后台自检、实例发现、连接、写入授权申请、快照和释放 |
 | `blender_run` | 提交四孔板示例、已有工程灰模预览或已授权的脚本；查看、等待、取消任务 |
-| `blender_inspect` | 重新打开已有工程，返回网格检查和尺寸报告 |
-| `blender_see` | 从已完成任务取回实际 PNG 图像，不是文件路径或实时视口截图 |
+| `blender_inspect` | 后台重开工程检查网格；实时读取场景、活动对象和选中对象 |
+| `blender_see` | 取回任务 PNG 或实时 GPU 视口、相机预览 |
+| `blender_py` | 可选：在获批的 GUI 实例中执行短小的 Python 代码，保留变量 |
+
+### 连接已打开的 Blender
+
+[下载 Blender 扩展 ZIP](https://github.com/littleBlack2003/blender-skill/raw/main/dist/blender_skill_bridge-0.3.0.zip) · [安装、授权及恢复指南](docs/live.md)
+
+在 Blender 从磁盘安装 ZIP 并启用扩展，进入 **3D 视图 → N → Skill → Connect Read Only**。在 MCP 启动参数中加入 `--live` 并重启客户端。请先让 Agent 列出实例，确认目标后再读取当前选择。默认不启用实时模式，不监听网络端口。
+
+| Pi 内置 MCP 客户端：视口 | Codex app-server：相机预览 |
+| --- | --- |
+| ![视口](docs/live-viewport.jpg) | ![相机](docs/live-camera.jpg) |
+
+编辑需额外启用 `--allow-live-python`，并由人在 Blender 中核对客户端代码、确认授权。它能以当前账户权限执行任意代码，**务必使用可信客户端及项目副本**。快照不能恢复所有操作。
 
 ## 运行自定义脚本与检查已有工程
 
@@ -80,4 +93,4 @@ python skills/blender-modeling/scripts/blender_cli.py run revise.py --input orig
 
 ## 验证情况
 
-运行 `python -m unittest discover -s tests -v` 可执行真实 Blender 集成测试。已在 Windows、Python 3.12、Blender 5.0.0 上测试。在临时项目中验证了 Pi 1.8.0 和 Codex CLI 0.176.0-alpha.10 的技能发现。Pi 内置 MCP 客户端库和 Codex app-server 均已实际调用工具，取回的 PNG 与磁盘文件逐字节一致。尚未验证两个客户端分别由模型自主完成全流程。Blender 4.2、Linux、macOS 待实测。
+运行 `python -m unittest discover -s tests -v` 可执行真实 Blender 集成测试。已在 Windows、Python 3.12、Blender 5.0.0 上测试。在临时项目中验证了 Pi 1.8.0 和 Codex CLI 0.176.0-alpha.10 的技能发现。Pi 内置 MCP 客户端库和 Codex app-server 均已实际调用工具，取回的 PNG 与磁盘文件逐字节一致。使用 MCP 虚拟环境运行 `python mcp/test_live.py`，会启动临时 GUI 窗口，模拟人工授权，检查选中对象、画面、双客户端写入冲突、暂停、撤销和恢复。尚未验证两个客户端分别由模型自主完成全流程。Blender 4.2、Linux、macOS 待实测。

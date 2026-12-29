@@ -11,36 +11,68 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from jobs import Jobs, local_file
+from live import Live
 
 Length = Annotated[float, Field(ge=40, le=10000, allow_inf_nan=False)]
 Seconds = Annotated[int, Field(ge=1, le=30)]
 
 
-def make_server(workspace, *, allow_scripts=False, timeout=180):
+def make_server(workspace, *, allow_scripts=False, timeout=180, live=False, allow_live_python=False):
     jobs = Jobs(workspace, timeout)
+    bridge = Live(writable=allow_live_python) if live else None
+
+    def gui():
+        if bridge is None:
+            raise ValueError('Live mode is disabled. This server is headless only.')
+        return bridge
 
     @asynccontextmanager
     async def lifespan(_):
         try:
             yield
         finally:
-            if jobs.active:
-                with anyio.CancelScope(shield=True):
+            with anyio.CancelScope(shield=True):
+                if jobs.active:
                     await jobs.active.cancel()
+                if bridge:
+                    await bridge.detach()
 
     server = FastMCP('blender-skill', lifespan=lifespan, log_level='WARNING',
-                     instructions='Background Blender only. Paths are workspace-relative. '
-                                  'Check job state separately from inspection.verdict.')
+                     instructions='Use workspace-relative paths for background jobs. Check state and verdict. '
+                                  'Only use live tools after explicit user authorization and attach.')
 
     @server.tool()
-    async def blender_session(action: Literal['status', 'doctor'] = 'status') -> dict[str, Any]:
-        """Show workspace, script policy and recent jobs. Doctor starts real background bpy."""
+    async def blender_session(action: Literal['status', 'doctor', 'list', 'attach', 'detach',
+                                               'claim', 'release', 'snapshot'] = 'status',
+                              instance_id: str | None = None) -> dict[str, Any]:
+        """Status and background doctor. Optional live GUI: list, attach by full instance_id, detach.
+        Claim requests human approval in Blender. Release clears the kernel. Snapshot needs a lease.
+        """
+        if action == 'attach':
+            return await gui().attach(instance_id)
+        if instance_id is not None:
+            raise ValueError('Only attach takes instance_id')
+        if action == 'list':
+            return gui().list_instances()
+        if action == 'detach':
+            return await gui().detach()
+        if action in ('claim', 'release', 'snapshot'):
+            return await gui().request(action)
         if action == 'doctor':
             return await jobs.submit('doctor').wait()
         recent = [dict(job_id=key, state=job.result['state'], kind=job.kind)
                   for key, job in jobs.recent.items()]
-        return dict(workspace=str(workspace), mode='headless', allow_scripts=allow_scripts,
-                    timeout_seconds_per_stage=timeout, jobs=recent)
+        return dict(workspace=str(workspace), mode='headless+live' if bridge else 'headless',
+                    attached=bridge.attached if bridge else None, live_python=bool(bridge and bridge.writable),
+                    allow_scripts=allow_scripts, timeout_seconds_per_stage=timeout, jobs=recent)
+
+    if bridge and bridge.writable:
+        @server.tool()
+        async def blender_py(code: Annotated[str, Field(min_length=1, max_length=65536)]) -> dict[str, Any]:
+            """Run trusted short Python in the explicitly approved Blender GUI. Unsandboxed. bpy is available;
+            assign JSON-compatible result. Check ok, snapshot and recovery. Never retry an uncertain edit.
+            """
+            return await bridge.request('python', code=code)
 
     @server.tool()
     async def blender_run(action: Literal['submit', 'status', 'wait', 'cancel'],
@@ -84,17 +116,35 @@ def make_server(workspace, *, allow_scripts=False, timeout=180):
         return job.result.copy()
 
     @server.tool()
-    async def blender_inspect(source: str, plate_length_mm: Length | None = None) -> dict[str, Any]:
-        """Reopen a trusted workspace-relative .blend file and return mesh checks. Optional plate_length_mm
-        applies the demo specification only. If still running, call blender_run wait with this job_id.
-        Generic checks are limited; read inspection.limitations and full inspection.json on disk.
+    async def blender_inspect(source: str | None = None, plate_length_mm: Length | None = None,
+                              live: bool = False, scope: Literal['scene', 'selection'] = 'scene',
+                              offset: Annotated[int, Field(ge=0)] = 0,
+                              limit: Annotated[int, Field(ge=1, le=100)] = 50) -> dict[str, Any]:
+        """Inspect either a saved .blend source (optional plate_length_mm for demo), or the attached GUI
+        with live=true, scope=scene or selection, offset and limit. Live data is not a mesh audit.
+        For a running file check call blender_run wait with job_id. Read inspection.limitations.
         """
+        if live:
+            if source is not None or plate_length_mm is not None:
+                raise ValueError('Live inspection cannot take a source or plate specification')
+            return await gui().request('inspect', scope=scope, offset=offset, limit=limit)
+        if scope != 'scene' or offset or limit != 50:
+            raise ValueError('Selection and pagination require live=true')
         job = jobs.submit('inspect', source=local_file(workspace, source, '.blend'), length=plate_length_mm)
         return await job.wait()
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
-    async def blender_see(job_id: str, filename: str = 'isometric.png') -> Image:
-        """Return an actual PNG from a completed job, e.g. front.png, top.png or isometric.png (max 4 MiB)."""
+    async def blender_see(job_id: str | None = None, filename: str | None = None,
+                          viewpoint: Literal['viewport', 'camera'] | None = None,
+                          width: Annotated[int, Field(ge=160, le=1280)] = 640) -> Image:
+        """Return PNG from a completed job (job_id, filename defaults to isometric.png), OR a GPU
+        preview of the attached GUI (viewpoint=viewport or camera, optional width). Max 4 MiB.
+        """
+        if viewpoint:
+            if job_id is not None or filename is not None:
+                raise ValueError('Choose either a job or a live viewpoint')
+            return Image(data=await gui().image(viewpoint, width), format='png')
+        filename = filename or 'isometric.png'
         job = jobs.get(job_id)
         if job.result['state'] != 'completed' or filename not in job.result.get('files', []):
             raise ValueError('Choose a listed PNG from a completed job')
@@ -115,7 +165,12 @@ if __name__ == '__main__':
     parser.add_argument('--workspace', type=Path, required=True, help='existing trusted input/output directory')
     parser.add_argument('--allow-scripts', action='store_true', help='DANGER: permit arbitrary Python as your user')
     parser.add_argument('--timeout', type=int, default=180, help='seconds per Blender process')
+    parser.add_argument('--live', action='store_true', help='enable opt-in local Blender GUI sessions')
+    parser.add_argument('--allow-live-python', action='store_true', help='DANGER: allow claiming GUI Python access')
     opts = parser.parse_args()
+    if opts.allow_live_python and not opts.live:
+        parser.error('--allow-live-python requires --live')
     if not opts.workspace.is_dir() or opts.timeout < 1:
         parser.error('Use an existing workspace directory and positive timeout')
-    make_server(opts.workspace.resolve(), allow_scripts=opts.allow_scripts, timeout=opts.timeout).run(transport='stdio')
+    make_server(opts.workspace.resolve(), allow_scripts=opts.allow_scripts, timeout=opts.timeout,
+                live=opts.live, allow_live_python=opts.allow_live_python).run(transport='stdio')

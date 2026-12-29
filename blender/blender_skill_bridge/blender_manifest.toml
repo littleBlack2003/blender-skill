@@ -1,0 +1,17 @@
+schema_version = "1.0.0"
+id = "blender_skill_bridge"
+version = "0.3.0"
+name = "Blender Skill Bridge"
+tagline = "Connect local agents to the scene with explicit write approval"
+maintainer = "Blender Skill contributors"
+type = "add-on"
+website = "https://github.com/littleBlack2003/blender-skill"
+tags = ["3D View"]
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+
+[permissions]
+files = "Exchange local requests and save recovery copies before edits"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc", "*.zip", ".*"]
