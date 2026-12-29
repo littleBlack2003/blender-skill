@@ -1,0 +1,59 @@
+# Blender Skill
+
+[简体中文](README.zh-CN.md) · [Skill instructions](skills/blender-modeling/SKILL.md) · [Upstream and roadmap](UPSTREAM.md)
+
+A portable Blender modeling skill for Pi and Codex. Run local `bpy` scripts, render previews, then reopen the saved file in a separate Blender process to check the geometry. The CLI also works without an AI client, DSH, a server or a Blender add-on.
+
+**Early headless preview.** This is not the complete DSH plugin. Live GUI control, MCP and the full operation catalog are not yet available.
+
+![Isometric render of the four-hole aluminum plate produced by the demo](docs/plate.jpg)
+
+## Try it locally
+
+Install Python 3.10+ and Blender. The included demo uses Cycles on CPU. No pip packages are needed. In a shell:
+
+```sh
+git clone https://github.com/littleBlack2003/blender-skill.git
+cd blender-skill
+python skills/blender-modeling/scripts/blender_cli.py doctor
+python skills/blender-modeling/scripts/blender_cli.py demo --out runs/plate
+```
+
+Use `python3` if needed. The launcher checks `--blender PATH` (before the command), `BLENDER_BIN`, `PATH`, then common Windows/macOS install locations. Each job needs a **new directory**. To try a different length use `demo --length-mm 120 --out runs/longer`.
+
+`runs/plate/` contains `part.blend`, `front.png`, `top.png`, `isometric.png`, logs and `inspection.json`. The demo saves just the editable mesh before adding a temporary studio. To reproduce the lights and camera, rerun the script.
+
+The default plate is 100 × 60 × 20 mm with four Ø5 mm through-holes, centers 10 mm from the edges, and a 2 mm upper edge round. The inspector checks size, connectivity, topology and sampled geometry. Try the wrong specification to see a failure:
+
+```sh
+python skills/blender-modeling/scripts/blender_cli.py inspect runs/plate/part.blend --plate-length-mm 120 --out runs/wrong-spec
+```
+
+## Use with Pi or Codex
+
+Copy the whole [blender-modeling](skills/blender-modeling/) directory into `.agents/skills/blender-modeling/` inside a trusted project. Keep `SKILL.md`, `references/` and `scripts/` together. Restart the client. Pi also supports a temporary load from this checkout with `pi --skill ./skills/blender-modeling`.
+
+- Pi: `/skill:blender-modeling Run the plate demo, open the previews and summarize the inspection.`
+- Codex: `$blender-modeling Create a 75 mm diameter vessel with a 3 mm wall. Save the scene and show two renders.`
+
+The client needs permission to run local commands. Visual review needs image support. Check [the script contract](skills/blender-modeling/references/workflow.md) for a minimal example.
+
+## Use your own scene or script
+
+```sh
+python skills/blender-modeling/scripts/blender_cli.py run build.py --out runs/model -- --width-mm 80
+python skills/blender-modeling/scripts/blender_cli.py inspect runs/model/model.blend --out runs/check
+python skills/blender-modeling/scripts/blender_cli.py run revise.py --input original.blend --out runs/revision
+```
+
+- `run` explicitly executes a trusted script. A zero exit here means execution, **not** acceptance. The script is responsible for saving its outputs.
+- Generic `inspect` reports evaluated mesh bounds and topology. It tests face presence and zero-length/area degeneracy, not watertightness, self-intersection, manufacturability or visual likeness. Check scene scale, particularly with unitless files.
+- For inspection, read `verdict`, `checks` and `limitations`: `pass` (exit 0), `fail` (2), `degraded` (3). Execution errors return 1; invalid CLI syntax can also return 2 without a report.
+
+**Security:** The launcher requests factory settings and disables automatic script execution, but explicit Python has your account's privileges. Use only trusted files and scripts, work on copies and review generated code before running it. The fresh-directory check does not sandbox a script.
+
+## Verification
+
+Run `python -m unittest discover -s tests -v` with a local Blender install. Tested on Windows, Python 3.12 and Blender 5.0.0. Pi 1.8.0 and Codex CLI 0.176.0-alpha.10 detected the skill in a temporary trusted project. This checks discovery, not a full agent session. Blender 4.2, Linux and macOS still need validation.
+
+See [UPSTREAM.md](UPSTREAM.md) for scope and third-party licenses.

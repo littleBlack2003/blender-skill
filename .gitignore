@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+*.log
+*.blend*
+/output*/
+/runs/
+*.exr
+*.mp4
+*.png
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
