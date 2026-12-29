@@ -90,7 +90,11 @@ def inside_blender():
             plate = self.scene.objects['Plate']
             self.assertEqual(plate.active_material.name, 'Aluminum')
             shader = next(n for n in plate.active_material.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+            self.assertTrue(shader.outputs['BSDF'].is_linked)
+            for actual, expected in zip(shader.inputs['Base Color'].default_value, (0.8, 0.81, 0.83, 1), strict=True):
+                self.assertAlmostEqual(actual, expected)
             self.assertAlmostEqual(shader.inputs['Metallic'].default_value, 0.9)
+            self.assertAlmostEqual(shader.inputs['Roughness'].default_value, 0.32)
             for x in (-20, 0, 20):
                 self.assertFalse(plate.ray_cast((x*0.001, 0, 1), (0, 0, -1))[0])
             self.assertTrue(plate.ray_cast((0.01, 0, 1), (0, 0, -1))[0])

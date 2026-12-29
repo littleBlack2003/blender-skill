@@ -1,4 +1,4 @@
-"""Standalone host unittest; the tested operations run in factory Blender 5."""
+"""Standalone host unittest; the tested operations run in factory Blender."""
 
 import ast
 import json
@@ -95,6 +95,8 @@ assert tuple(obj.location) == (1.5, 2, 0)
 run('keyframes', object='Cube', interpolation='CONSTANT', keyframes=[
     {'frame': 1, 'rotation_degrees': [45, 0, 0]}, {'frame': 11, 'rotation_degrees': [90, 0, 0]}])
 assert abs(obj.rotation_euler.x - math.pi / 4) < 1e-5
+assert abs(obj.rotation_euler.z) < 1e-5  # Replaced the turntable keys on the existing curve.
+assert tuple(obj.location) == (1.5, 2, 0)
 ''', self.out / 'motion.blend')
 
     def test_validation_and_no_clobber(self):
@@ -141,12 +143,23 @@ scene.render.filepath = str(out / 'forbidden' / 'bad')
 scene.render.resolution_x = 789
 scene.render.resolution_percentage = 41
 scene.render.use_sequencer = scene.render.use_compositing = True
-strip = scene.sequence_editor_create().strips.new_effect('red', 'COLOR', 1, 1, length=30)
+editor = scene.sequence_editor_create()
+if hasattr(editor, 'strips'):
+    strip = editor.strips.new_effect('red', 'COLOR', 1, 1, length=30)
+else:
+    strip = editor.sequences.new_effect('red', 'COLOR', 1, 1, frame_end=31)
 strip.color = (1, 0, 0)
-tree = scene.compositing_node_group = bpy.data.node_groups.new('trap', 'CompositorNodeTree')
-node = tree.nodes.new('CompositorNodeOutputFile')
-node.directory = str(out / 'forbidden')
-node.file_output_items.new('RGBA', 'bad')
+if hasattr(scene, 'compositing_node_group'):
+    tree = scene.compositing_node_group = bpy.data.node_groups.new('trap', 'CompositorNodeTree')
+    node = tree.nodes.new('CompositorNodeOutputFile')
+    node.directory = str(out / 'forbidden')
+    node.file_output_items.new('RGBA', 'bad')
+else:
+    scene.use_nodes = True
+    tree = scene.node_tree
+    node = tree.nodes.new('CompositorNodeOutputFile')
+    node.base_path = str(out / 'forbidden')
+    node.file_slots[0].path = 'bad'
 tree.links.new(tree.nodes.new('CompositorNodeRLayers').outputs['Image'], node.inputs[0])
 
 def state():

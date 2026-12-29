@@ -1,4 +1,4 @@
-"""Blender 5 object animation and isolated, camera-independent clay batches."""
+"""Object animation and isolated, camera-independent clay batches."""
 
 from contextlib import contextmanager, ExitStack
 import math
@@ -99,7 +99,6 @@ def _restore_frame(scene):
 
 
 def _insert(scene, obj, channels, interpolation):
-    # Blender 5 slots: only touch the target object's assigned curves.
     ad = obj.animation_data
     if not obj.is_editable or (ad and (ad.drivers or ad.nla_tracks)):
         raise ValueError('Expected an editable object without drivers or NLA tracks')
@@ -111,8 +110,14 @@ def _insert(scene, obj, channels, interpolation):
         action = ad.action = bpy.data.actions.new(f'{obj.name} Motion')
     elif not action.is_editable or action.users > 1 + int(action.use_fake_user):
         raise ValueError('Expected an editable single-user action')
+    ensure = getattr(action, 'fcurve_ensure_for_datablock', None)
     for (path, axis), keys in channels.items():
-        curve = action.fcurve_ensure_for_datablock(obj, path, index=axis)
+        if ensure is not None:  # Blender 5: use the object's assigned slot.
+            curve = ensure(obj, path, index=axis)
+        else:  # Blender 4.2: curves belong directly to the action.
+            curve = action.fcurves.find(path, index=axis)
+            if curve is None:
+                curve = action.fcurves.new(path, index=axis)
         for frame, value in keys:
             point = curve.keyframe_points.insert(frame, value)
             point.interpolation = interpolation

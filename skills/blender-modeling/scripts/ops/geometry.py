@@ -1,4 +1,4 @@
-"""Bounded, data-only mesh operations for Blender 5.0. See docs/geometry.md."""
+"""Bounded, data-only mesh operations for Blender. See docs/geometry.md."""
 
 import math
 import os
@@ -299,6 +299,8 @@ def _material(obj, args):
     metal = _number(args.get('metallic', 0), 'metallic', 0, 1)
     rough = _number(args.get('roughness', 0.5), 'roughness', 0, 1)
     mat = bpy.data.materials.new(name)
+    if mat.node_tree is None:  # Opt in on 4.2; nodes are always enabled on 5.0.
+        mat.use_nodes = True
     mat.diffuse_color, mat.metallic, mat.roughness = color, metal, rough
     shader = next(node for node in mat.node_tree.nodes if node.type == 'BSDF_PRINCIPLED')
     shader.inputs['Base Color'].default_value = color
