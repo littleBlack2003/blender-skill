@@ -13,7 +13,7 @@ This is an independent, host-neutral project, not an official distribution of DS
 
 | Area | Status | Acceptance evidence needed |
 | --- | --- | --- |
-| Portable skill | Discovery checked in Pi and Codex | Run an independent agent session in each client |
+| Portable skill | Discovery and model turns checked in Pi and Codex | [Image-guided repair](docs/host-trials.md) with saved-scene verification; limited to one synthetic task |
 | Background Blender | Implemented | CLI tests cover custom jobs, saved scenes, previews, failed checks and incomplete checks |
 | Reference tools | Five native image operations and the original profile helper | Tests cover scale, profiles, image differences, ambiguous masks and out-of-range inputs. Physical calibration still needs user evidence. |
 | Local MCP | Headless jobs, operations and optional live session | Pi CLI discovery + bundled MCP client and Codex app-server exercised real tools and returned PNGs. SDK tests cover cancellation, timeout, rejected requests and failed inspections. |
@@ -21,7 +21,11 @@ This is an independent, host-neutral project, not an official distribution of DS
 | Operations | [Native plans](skills/blender-modeling/references/operations.md) and [upstream routes](docs/upstream-ops.md) | `tools/probe_upstream.py` checks 32 module imports and 33 family help calls, plus selected real operations. 223 routable names, 16 host-only. Do not infer 223 successful workloads. |
 | Assembly and animation | Native gates and motion sampling | [Fixture](examples/fixture.json) and [turntable](examples/turntable.json) were executed through real clients. No continuous collision or simulation guarantee. |
 | Cooperative modeling | Offline mesh exchange | [Two publications](examples/modules.json), checked merge, rollback on error and contact test. No agent scheduler or concurrent editing of a shared scene. |
-| Installer | [Project-local](docs/install.md) | Windows checked. Linux, macOS, Blender 4.2 and autonomous two-client modeling remain unverified. |
+| Installer | [Project-local](docs/install.md) | See the [compatibility record](docs/compatibility.md) and [distribution checks](docs/distribution.md). |
+
+## 1.0 evidence
+
+[Three original scenes](docs/showcase.md) use only native operations. [Professional tests](docs/professional.md) run 56 non-help examples in 17 upstream families through the offline adapter on Blender 5.0.0. The [shipped index](skills/blender-modeling/references/upstream-coverage.json) deduplicates them against the smaller route probe. It distinguishes measured workloads from help-only calls, smoke calls, route-only entries and host-only functions. It does not authorize execution or certify a local installation.
 
 ## 0.9 verification snapshot
 

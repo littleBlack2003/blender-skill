@@ -2,11 +2,11 @@
 
 [Download ZIP / 下载扩展](https://github.com/littleBlack2003/blender-skill/raw/main/dist/blender_skill_bridge-0.3.0.zip) · [Source / 源码](../blender/blender_skill_bridge/) · [MCP setup / 后台配置](mcp.md)
 
-This optional extension connects **one explicitly selected open Blender process** to the local stdio MCP server. It does not use DSH, listen on a network port, or attach at startup. Tested on Windows with Blender 5.0.0. Blender 4.2+ is targeted but other versions and operating systems are unverified.
+This optional extension connects **one explicitly selected open Blender process** to the local stdio MCP server. It does not use DSH, listen on a network port, or attach at startup. Tested on Windows with Blender 4.2.23 LTS and 5.0.0. Other GUI versions and operating systems are unverified.
 
 ## 1. Read-only first · 先以只读方式连接
 
-1. Install the [MCP environment](mcp.md) in the checkout. The v0.9 server still uses Bridge 0.3.0; background operations do not require the bridge. In Blender, **Edit → Preferences → Get Extensions → menu → Install from Disk**. Select `dist/blender_skill_bridge-0.3.0.zip` without extracting it. Enable **Blender Skill Bridge**.
+1. Install the [MCP environment](mcp.md) in the checkout. The v1.0 server still uses Bridge 0.3.0; background operations do not require the bridge. In Blender, **Edit → Preferences → Get Extensions → menu → Install from Disk**. Select `dist/blender_skill_bridge-0.3.0.zip` without extracting it. Enable **Blender Skill Bridge**.
 2. Open a trusted project copy. In the 3D View press **N → Skill → Connect Read Only**. Note the short instance ID. The panel is not in the Properties editor.
 3. Add `"--live"` to the MCP server's existing `args` in Pi or Codex. Restart the client. Replace the example paths with absolute paths. `--workspace` is still required for file jobs.
 

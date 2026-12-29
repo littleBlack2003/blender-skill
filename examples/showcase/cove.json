@@ -1,0 +1,54 @@
+{
+  "steps": [
+    {"op":"geo_sweep", "args":{"name":"Return frames", "radius_mm":18, "segments":32, "path_mm":[
+      [-328,278,590],[-328,-170,590],[-328,-189,586],[-328,-205,575],[-328,-216,559],[-328,-220,540],
+      [-328,-220,74],[-328,-216,55],[-328,-205,39],[-328,-189,28],[-328,-170,24],
+      [-328,223,24],[-328,242,28],[-328,258,39],[-328,269,55],[-328,273,74],
+      [-328,271,93],[-328,212,300],[-328,212,320],[-328,354,888]
+    ]}},
+    {"op":"geo_array", "args":{"target":"Return frames", "count":2, "offset_mm":[656,0,0]}},
+    {"op":"geo_material", "args":{"target":"Return frames", "name":"Brushed nickel", "color":[0.52,0.48,0.43], "metallic":0.85, "roughness":0.27}},
+    {"op":"geo_box", "args":{"name":"Glides", "size_mm":[40,82,12], "center_mm":[-328,-123,6]}},
+    {"op":"geo_bevel", "args":{"target":"Glides", "width_mm":5}},
+    {"op":"geo_array", "args":{"target":"Glides", "count":2, "offset_mm":[656,0,0]}},
+    {"op":"geo_array", "args":{"target":"Glides", "count":2, "offset_mm":[0,294,0]}},
+
+    {"op":"geo_box", "args":{"name":"Front bearer", "size_mm":[656,40,36], "center_mm":[0,-220,300]}},
+    {"op":"geo_box", "args":{"name":"Rear bearer", "size_mm":[656,40,36], "center_mm":[0,212,300]}},
+    {"op":"geo_box", "args":{"name":"Seat pan", "size_mm":[592,520,20], "center_mm":[0,-30,328]}},
+    {"op":"geo_material", "args":{"target":"Seat pan", "name":"Walnut", "color":[0.115,0.034,0.012]}},
+    {"op":"geo_box", "args":{"name":"Squab", "size_mm":[600,534,108], "center_mm":[0,-30,392]}},
+    {"op":"geo_bevel", "args":{"target":"Squab", "width_mm":46, "segments":6}},
+    {"op":"geo_material", "args":{"target":"Squab", "name":"Saddle leather", "color":[0.34,0.095,0.036], "roughness":0.39}},
+    {"op":"geo_sweep", "args":{"name":"Seat piping", "radius_mm":3, "segments":16, "path_mm":[
+      [-2,237,392],[-254,237,392],[-272,233,392],[-287,224,392],[-296,209,392],[-300,191,392],
+      [-300,-251,392],[-296,-269,392],[-287,-284,392],[-272,-293,392],[-254,-297,392],
+      [254,-297,392],[272,-293,392],[287,-284,392],[296,-269,392],[300,-251,392],
+      [300,191,392],[296,209,392],[287,224,392],[272,233,392],[254,237,392],[2,237,392]
+    ]}},
+
+    {"op":"geo_sweep", "args":{"name":"Back pins", "radius_mm":13, "segments":24, "path_mm":[[-351,255,492],[351,255,492]]}},
+    {"op":"geo_array", "args":{"target":"Back pins", "count":5, "offset_mm":[0,22,88]}},
+    {"op":"geo_box", "args":{"name":"Bolsters", "size_mm":[584,116,84], "center_mm":[0,255,492]}},
+    {"op":"geo_bevel", "args":{"target":"Bolsters", "width_mm":40, "segments":8}},
+    {"op":"geo_array", "args":{"target":"Bolsters", "count":5, "offset_mm":[0,22,88]}},
+    {"op":"geo_material", "args":{"target":"Bolsters", "name":"Russet hide", "color":[0.29,0.071,0.023], "roughness":0.4}},
+    {"op":"geo_box", "args":{"name":"Arm rests", "size_mm":[78,384,46], "center_mm":[-328,28,627]}},
+    {"op":"geo_bevel", "args":{"target":"Arm rests", "width_mm":21, "segments":7}},
+    {"op":"geo_array", "args":{"target":"Arm rests", "count":2, "offset_mm":[656,0,0]}},
+    {"op":"geo_material", "args":{"target":"Arm rests", "name":"Oiled pear", "color":[0.14,0.046,0.018], "roughness":0.35}},
+    {"op":"geo_sweep", "args":{"name":"Ferrules", "radius_mm":22, "segments":32, "path_mm":[[-328,-145,590],[-328,-121,590]]}},
+    {"op":"geo_array", "args":{"target":"Ferrules", "count":2, "offset_mm":[656,0,0]}},
+    {"op":"geo_array", "args":{"target":"Ferrules", "count":2, "offset_mm":[0,310,0]}},
+    {"op":"geo_material", "args":{"target":"Ferrules", "name":"Burnished brass", "color":[0.65,0.36,0.12], "metallic":0.9}},
+
+    {"op":"mesh_audit", "args":{"objects":["Seat piping"], "sizes_mm":{"Seat piping":[606,540,6]}}},
+    {"op":"assembly_gate", "args":{
+      "root":"Seat pan", "objects":["Front bearer","Rear bearer","Seat pan","Squab"],
+      "sizes_mm":{"Front bearer":[656,40,36],"Rear bearer":[656,40,36],"Seat pan":[592,520,20],"Squab":[600,534,108]},
+      "expected":[{"a":"Seat pan","b":"Front bearer"},{"a":"Seat pan","b":"Rear bearer"},{"a":"Squab","b":"Seat pan"},
+                  {"a":"Front bearer","b":"Rear bearer","kind":"gap","min_mm":391.99,"max_mm":392.01}]
+    }},
+    {"op":"animate_render", "args":{"frames":[1], "width":512, "height":576}}
+  ]
+}

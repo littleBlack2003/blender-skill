@@ -81,7 +81,7 @@ class InstallTests(unittest.TestCase):
         module = 'scripts/ops/sub/tool.py'
         self.assertEqual((self.skill / module).read_bytes(), (self.src / module).read_bytes())
         self.assertFalse((self.skill / 'scripts/__pycache__').exists())
-        self.assertEqual(json.loads((self.skill / installer.STAMP).read_bytes())['version'], '0.9.0')
+        self.assertEqual(json.loads((self.skill / installer.STAMP).read_bytes())['version'], installer.VERSION)
         (self.src / module).unlink()
         put(self.src / 'scripts/new.py', 'new')
         self.invoke('--apply')
@@ -91,6 +91,19 @@ class InstallTests(unittest.TestCase):
         self.invoke('--apply', '--pi', code=1)
         self.assertFalse(self.pi.exists())
         self.assertEqual((self.skill / 'local.txt').read_bytes(), b'mine')
+
+    def test_upgrade_managed_09_keeps_client_settings(self):
+        self.fake_env()
+        flags = ('--pi', '--codex', '--apply')
+        with patch.object(installer, 'VERSION', '0.9.0'):
+            self.invoke(*flags)
+        original = (self.pi.read_bytes(), self.codex.read_bytes())
+        put(self.src / 'SKILL.md', 'new skill')
+        self.invoke(*flags)
+        state = json.loads((self.skill / installer.STAMP).read_bytes())
+        self.assertEqual(state['version'], installer.VERSION)
+        self.assertEqual((self.skill / 'SKILL.md').read_text(), 'new skill')
+        self.assertEqual((self.pi.read_bytes(), self.codex.read_bytes()), original)
 
     def test_merge_idempotent_update_and_live_toggle(self):
         pi = '{ "number":1.00000000000000000001, "mcpServers": { "other": {"env":{"KEY":"SECRET"}} }}'

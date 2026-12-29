@@ -63,6 +63,24 @@ class OperationsTests(unittest.TestCase):
                 else:
                     operations.plan(self.root, op, args)
 
+    def test_upstream_evidence_does_not_imply_permission(self):
+        rows = {}
+        offset = 0
+        while offset is not None:
+            page = operations.catalog({'upstream': True, 'offset': offset})
+            self.assertFalse(page['allow_scripts'])
+            self.assertEqual(page['reference_blender'], '5.0.0')
+            rows.update({r['name']: r['evidence'] for r in page['operations']})
+            offset = page['next_offset']
+        self.assertEqual(len(rows), 239)
+        self.assertEqual(rows['vehicle_loft'], 'measured_example')
+        self.assertEqual(rows['audit_help'], 'help_response')
+        self.assertEqual(rows['gui_open'], 'route_only')
+        self.assertEqual(rows['render_status'], 'smoke_example')
+        self.assertEqual(rows['shape_search'], 'host_only')
+        with self.assertRaises(PermissionError):
+            operations.prepare(self.root, 'upstream_call', {'name': 'vehicle_loft'})
+
     def test_failed_gate_and_degraded_stop_before_export(self):
         recipe = read(ROOT / 'examples/fixture.json')
         for code, scoped in ((2, 'Base'), (3, 'Absent')):

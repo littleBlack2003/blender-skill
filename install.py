@@ -17,7 +17,7 @@ try:
 except ImportError:  # Python 3.10
     tomllib = None
 
-VERSION = '0.9.0'
+VERSION = '1.0.0'
 REPO = Path(__file__).absolute().parent
 SKILL = Path('.agents/skills/blender-modeling')
 STAMP = '.blender-skill.json'

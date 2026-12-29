@@ -4,9 +4,15 @@
 
 一套面向 Pi 和 Codex 的通用技能。让 Agent 编写 Blender Python 脚本、在后台执行、生成预览图，再用独立进程重开保存的工程，检查实际几何。命令行工具也可以独立使用，不需要 DSH、服务端、Blender 插件或模型密钥。
 
-**v0.9.0** 提供 24 个原生算子、一个需单独授权的上游适配器，以及[项目安装器](docs/install.md)。CLI 和 [MCP](docs/mcp.md) 共用 JSON 建模方案。实时读取与授权编辑继续使用 [Bridge 0.3.0](docs/live.md)，后台算子不会修改当前 GUI。
+**v1.0.0** · [下载发行包](https://github.com/littleBlack2003/blender-skill/releases/tag/v1.0.0) · [选用哪个 ZIP](docs/distribution.md) · [安装指南](docs/install.md) · [兼容性实测](docs/compatibility.md)
 
-![示例脚本生成的铝合金四孔板](docs/plate.jpg)
+CLI 和 [MCP](docs/mcp.md) 共用 JSON 建模方案。24 个原生算子无需在 MCP 中开放任意 Python 权限。上游适配器需单独授权。实时读取与授权编辑使用可选的 [Bridge 0.3.0](docs/live.md)，后台算子不会修改已打开的 GUI 工程。
+
+| Tideway · 双层拱桥 | Cove · 管架休闲椅 | Orbit · 黑胶唱机 |
+| --- | --- | --- |
+| ![双层拱桥](docs/showcase/tideway.jpg) | ![管架休闲椅](docs/showcase/cove.jpg) | ![唱机](docs/showcase/orbit.jpg) |
+
+执行 `python tools/showcase.py --out runs/showcase` 可[重建三份可编辑工程](docs/showcase.md)，并在保存后独立检测拱洞、座椅、唱臂等特征。另见 [Pi / Codex 自主建模实测](docs/host-trials.md)：两个模型会话分别先获取渲染图、识别缺孔，再修改和复检。
 
 ## 快速体验
 
@@ -57,6 +63,7 @@ python skills/blender-modeling/scripts/blender_cli.py op batch --args-file examp
 | V0.7 | [动画与渲染](docs/animation.md)：关键帧、转台、运动抽检、灰模 PNG 序列，可选本地 FFmpeg 编码无声 MP4。 |
 | V0.8 | [多 Agent 分件协作](docs/team.md)：分别发布静态网格、核验版本与哈希、按命名空间合并。不共写同一个工程。 |
 | V0.9 | [项目安装器](docs/install.md)：先预览再写入、托管升级、冲突检查和项目级客户端配置。 |
+| V1.0 | [专业算子实测](docs/professional.md)、目录证据标记、[模型自主修复](docs/host-trials.md)、[跨平台测试](docs/ci.md)和可复现发行包。 |
 
 [算子调用约定](skills/blender-modeling/references/operations.md)：`pipeline` 在同一场景跑 1–32 步；`batch` 按顺序在不同进程处理 1–16 份方案。把验收步骤放在导出前。查看 `operations.json`、`artifacts.json`，若有新工程再看 `inspection.json`。`not_evaluated` 表示未做质量判定，不是通过。
 
@@ -129,4 +136,6 @@ python skills/blender-modeling/scripts/blender_cli.py run revise.py --input orig
 
 ## 验证情况
 
-运行 `python -m unittest discover -s tests -v` 可执行真实 Blender 集成测试。已在 Windows、Python 3.12、Blender 5.0.0 上测试。在临时项目中验证了 Pi 1.8.0 和 Codex CLI 0.176.0-alpha.10 的技能发现。Pi 内置 MCP 客户端库和 Codex app-server 均已实际调用工具，取回的 PNG 与磁盘文件逐字节一致。使用 MCP 虚拟环境运行 `python mcp/test_live.py`，会启动临时 GUI 窗口，模拟人工授权，检查选中对象、画面、双客户端写入冲突、暂停、撤销和恢复。尚未验证两个客户端分别由模型自主完成全流程。Blender 4.2、Linux、macOS 待实测。
+运行 `python -B -m unittest discover -s tests -v` 可执行真实 Blender 集成测试。在 MCP 虚拟环境运行 `python mcp/test_stdio.py` 和 `python mcp/test_live.py`。后者启动独立 GUI 窗口，测试选中对象、画面、写入冲突、暂停、撤销和恢复。模型自主验收需单独运行。各平台的测试范围见[兼容性实测](docs/compatibility.md)。
+
+[上游目录](docs/upstream-ops.md)按证据分级：Blender 5.0.0 上 56 项完成固定案例量测，另有 2 项基础调用、33 项帮助查询、132 项仅有路由而无通过案例、16 项依赖上游宿主。不能把 239 项都视为已经验证。

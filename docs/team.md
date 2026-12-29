@@ -1,6 +1,6 @@
 # V0.8 · Offline team assembly
 
-One coordinator assigns a **case-sensitive module ID** to each agent and agrees on a common `spec`, `revision`, Blender unit scale, origin, axes and mating surfaces. Agents edit separate working files in parallel, never the same `.blend`. The coordinator reviews their publications and integrates an explicit roster into a new job. No GUI connection, lock server or shared writable scene is needed.
+One coordinator assigns a **case-sensitive module ID** to each agent and agrees on a common `spec`, `revision`, Blender unit scale, origin, axes and mating surfaces. Agents edit separate working files in parallel, never the same `.blend`. Use matching Blender versions: [a 5.0 publication was unreadable in 4.2](compatibility.md), even with valid hashes. The coordinator reviews their publications and integrates an explicit roster into a new job. No GUI connection, lock server or shared writable scene is needed.
 
 ## Example: two agents, one fixture
 

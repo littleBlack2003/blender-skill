@@ -7,6 +7,12 @@ __pycache__/
 /output*/
 /runs/
 /blender-????????/
+/.professional-*/
+/events.jsonl
+/professional-report.json
+/smoke.json
+/measured.json
+/coverage.json
 *.exr
 *.mp4
 !/docs/turntable.mp4

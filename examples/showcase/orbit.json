@@ -1,0 +1,59 @@
+{
+  "steps": [
+    {"op":"geo_loft", "args":{"name":"Isolators", "center_mm":[-184,-141,0], "sections_mm":[[0,21],[3,25],[9,25],[10,21],[12,21],[13,27],[20,27]]}},
+    {"op":"geo_array", "args":{"target":"Isolators", "count":2, "offset_mm":[368,0,0]}},
+    {"op":"geo_array", "args":{"target":"Isolators", "count":2, "offset_mm":[0,282,0]}},
+    {"op":"geo_box", "args":{"name":"Cabinet", "size_mm":[458,364,43], "center_mm":[0,0,41.5]}},
+    {"op":"geo_bevel", "args":{"target":"Cabinet", "width_mm":9, "segments":4}},
+    {"op":"geo_material", "args":{"target":"Cabinet", "name":"Smoked oak", "color":[0.16,0.057,0.028]}},
+    {"op":"geo_box", "args":{"name":"Reveal", "size_mm":[434,340,4], "center_mm":[0,0,65]}},
+    {"op":"geo_box", "args":{"name":"Deck", "size_mm":[456,362,15], "center_mm":[0,0,74.5]}},
+    {"op":"geo_bevel", "args":{"target":"Deck", "width_mm":4, "segments":2}},
+    {"op":"geo_box", "args":{"name":"Slot tool", "size_mm":[7,145,14], "center_mm":[195,-49,81]}},
+    {"op":"geo_boolean", "args":{"target":"Deck", "cutter":"Slot tool"}},
+    {"op":"geo_box", "args":{"name":"Fader", "size_mm":[34,15,12], "center_mm":[195,-73,88]}},
+    {"op":"geo_bevel", "args":{"target":"Fader", "width_mm":2}},
+
+    {"op":"geo_loft", "args":{"name":"Platter", "center_mm":[-48,12,0], "segments":128, "sections_mm":[
+      [82,74],[85,74],[86,153],[88,157],[91,157],[92,154],[94,154],[95,157],
+      [98,157],[99,154],[101,154],[102,157],[104,157],[106,154]
+    ]}},
+    {"op":"geo_loft", "args":{"name":"Record", "center_mm":[-48,12,0], "segments":128, "sections_mm":[
+      [106,150],[108,150],[108.05,146],[108.4,145.6],[108.45,131],[108.8,130.6],
+      [108.85,116],[109.2,115.6],[109.25,101],[109.6,100.6],[109.65,86],[110,85.6],
+      [110.05,71],[110.4,70.6],[110.45,56],[110.8,55.6]
+    ]}},
+    {"op":"geo_material", "args":{"target":"Record", "name":"Graphite vinyl", "color":[0.012,0.015,0.019], "roughness":0.23}},
+    {"op":"geo_cylinder", "args":{"name":"Label", "center_mm":[-48,12,111.3], "depth_mm":1, "radius_mm":49, "segments":96}},
+    {"op":"geo_material", "args":{"target":"Label", "name":"Vermilion", "color":[0.85,0.095,0.017]}},
+    {"op":"geo_loft", "args":{"name":"Spindle", "center_mm":[-48,12,0], "sections_mm":[[111.8,9],[112.8,9],[113.8,4],[121.8,4],[123.8,2]]}},
+
+    {"op":"geo_loft", "args":{"name":"Gimbal", "center_mm":[159,100,0], "sections_mm":[
+      [82,36],[88,36],[89,32],[92,32],[93,24],[103,24],[105,20],[110,20],[111,26],[115,26],[116,16],[139,16],[141,14],[142,8],[145,8]
+    ]}},
+    {"op":"geo_sweep", "args":{"name":"Tonearm", "radius_mm":5, "segments":32, "path_mm":[
+      [159,154,130],[159,100,130],[159,79,130],[157,66,130],[152,54,130],[145,45,130],
+      [105,-1,130],[99,-11,130],[95,-21,130],[91,-32,130],[85,-42,130],[61,-62,130]
+    ]}},
+    {"op":"geo_sweep", "args":{"name":"Counterweight", "radius_mm":19, "segments":48, "path_mm":[[159,126,130],[159,154,130]]}},
+    {"op":"geo_box", "args":{"name":"Headshell", "size_mm":[26,33,14], "center_mm":[61,-62,129]}},
+    {"op":"geo_bevel", "args":{"target":"Headshell", "width_mm":3}},
+    {"op":"geo_sweep", "args":{"name":"Lift", "radius_mm":2, "segments":16, "path_mm":[[72,-70,132],[85,-70,132],[92,-70,139],[102,-70,139]]}},
+    {"op":"geo_loft", "args":{"name":"Pickup", "center_mm":[61,-62,0], "sections_mm":[[108.45,0.5],[113,2],[115,8],[122,8]]}},
+    {"op":"geo_loft", "args":{"name":"Speed dial", "center_mm":[-190,-143,0], "sections_mm":[[82,22],[85,22],[86,17],[97,17],[99,15],[100,12]]}},
+    {"op":"geo_box", "args":{"name":"Transport keys", "size_mm":[20,27,8], "center_mm":[104,-143,86]}},
+    {"op":"geo_array", "args":{"target":"Transport keys", "count":4, "offset_mm":[25,0,0]}},
+
+    {"op":"mesh_audit", "args":{
+      "objects":["Platter","Record","Label","Spindle","Gimbal","Tonearm","Counterweight","Headshell","Lift","Pickup","Speed dial","Fader"],
+      "sizes_mm":{"Platter":[314,314,24],"Record":[300,300,4.8],"Label":[98,98,1],"Gimbal":[72,72,63],"Counterweight":[38,28,38]}
+    }},
+    {"op":"assembly_gate", "args":{
+      "root":"Reveal", "objects":["Cabinet","Reveal","Deck"],
+      "sizes_mm":{"Cabinet":[458,364,43],"Reveal":[434,340,4],"Deck":[456,362,15]},
+      "expected":[{"a":"Cabinet","b":"Reveal"},{"a":"Reveal","b":"Deck"},
+                  {"a":"Cabinet","b":"Deck","kind":"gap","min_mm":3.99,"max_mm":4.01}]
+    }},
+    {"op":"animate_render", "args":{"frames":[1], "width":640, "height":416}}
+  ]
+}

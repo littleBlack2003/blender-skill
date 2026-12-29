@@ -1,6 +1,18 @@
-# Blender compatibility: geometry, animation and team
+# 1.0 compatibility · 兼容性实测
 
-The three native operation suites passed on Windows x64 with host Python 3.12.10 and real background Blender processes. These results do not cover other operation families, the live bridge or arbitrary `.blend` files.
+| Environment | Blender 4.2.23 LTS | Blender 5.0.0 |
+| --- | --- | --- |
+| Windows x64 · host Python 3.12.10 | Background, MCP, packaged GUI Bridge and three showcase models passed. The 5.0 professional workload is skipped. | Background, MCP, packaged GUI Bridge, showcase, professional workload and model-driven Pi/Codex trials passed. |
+| Ubuntu 24.04 x64 · GitHub Actions | Background smoke subset passed | Background smoke subset passed |
+| macOS 15 arm64 | Not yet verified | Not yet verified |
+
+[Hosted run](https://github.com/littleBlack2003/blender-skill/actions/runs/52556658964) on `da306c2` · [What CI covers](ci.md) · [Model-driven trials](host-trials.md) · [Showcase](showcase.md) · [Professional operation evidence](professional.md). A queued job is not a pass. Hosted checks exercised the compatibility commit before final packaging, not the release ZIP, GUI or agent credentials. No Intel Mac, Linux desktop or other Blender series is claimed.
+
+Windows 两版均实际运行了后台、MCP、临时 GUI 和三套场景。Ubuntu 仅验证后台子集，不能推断桌面桥接可用。macOS 尚未计入通过。专业算子实测及两个模型自主修复使用 Blender 5.0.0，不外推到其他版本。
+
+## Windows operation suites
+
+The following is a subset of the Windows regression suite, not additional tests.
 
 | Blender | Geometry | Animation | Team (same version) |
 | --- | --- | --- | --- |

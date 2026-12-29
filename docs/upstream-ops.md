@@ -32,6 +32,18 @@ For a self-contained example, save this as `steps.json` and run `python skills/b
 
 Here the profile is `[radius_mm, height_mm]`. The CLI starts empty without `--input`; keep dependent calls in the same pipeline. Read `operations.json` → `steps[i].result` for the upstream response. `ok: false` is preserved; `ok: true` does not mean the model passed. Check `verdict`, `clean` and the separate saved-model inspection. Some responses, especially help, have no `ok`. The runner treats every upstream call as potentially mutating, so even `{"name":"audit_help","params":{}}` can trigger a save and an empty-scene inspection if used alone. Signatures are hints, not validated schemas; help text may be in Chinese.
 
+## Evidence in the catalog
+
+The [reference index](../skills/blender-modeling/references/upstream-coverage.json) is a historical snapshot, not a live compatibility check. The CLI and `blender_op` include `reference_blender` and an `evidence` field for each upstream entry. `measured_example` means a [fixed numerical or geometry test](professional.md) succeeded and its final scene was reloaded. `smoke_example` means only a focused non-help probe passed. `help_response` is documentation lookup only. `route_only` has no passing example in the index, and `host_only` has no Python route. Do not infer untested parameters, extrapolate to another Blender version, or treat any label as execution permission.
+
+Rebuild the index in a trusted checkout with Blender 5.0.0. Use a fresh directory for reports; private reports may contain temporary paths. The summarizer checks that both runs completed and match the catalog. Review a diff before updating the shipped index.
+
+```sh
+python tools/probe_upstream.py > smoke.json
+python tools/probe_professional.py > measured.json
+python tools/catalog_evidence.py smoke.json measured.json > coverage.json
+```
+
 ## What is mapped
 
 [The adapter](../skills/blender-modeling/scripts/ops/upstream.py) exposes `catalog()` in ordinary Python, with no Blender import or runtime initialization. It enumerates `vendor/catalog.json` in family order and joins the public `vendor/ops.json` rows by **address and full name**. It does not expose arbitrary imports, private targets, Python-only extras or a code evaluator. In Blender, `run('upstream_call', args, out)` boots `kernel.offline_bootstrap`, sets the native path helpers and default job directory, then calls `kernel.dispatch.dispatch(address, op, payload)` once. JSON text preserves arguments for legacy dispatchers that ignore a Python dict. The kernel decodes keyword arguments for direct API calls and uses `generated.registry.DISPATCH` for dispatch-only keys.

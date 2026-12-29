@@ -1,4 +1,4 @@
-# Project installer 0.9.0 · 项目安装器
+# Project installer 1.0.0 · 项目安装器
 
 Run from a trusted `blender-skill` checkout with **host Python 3.10+** (stdlib only). Replace the example paths with existing local directories. No administrator rights needed. **Preview first; only `--apply` writes.**
 

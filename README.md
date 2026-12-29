@@ -4,9 +4,15 @@
 
 A portable Blender modeling skill for Pi and Codex. Run local `bpy` scripts, render previews, then reopen the saved file in a separate Blender process to check the geometry. The CLI also works without an AI client, DSH, a server or a Blender add-on.
 
-**v0.9.0** adds 24 native operations, a separate opt-in upstream adapter and a [project installer](docs/install.md). Use the same JSON plans from the CLI or [local MCP](docs/mcp.md). The optional [Bridge 0.3.0](docs/live.md) still handles live GUI inspection and separately approved editing. Background operations never edit the open GUI.
+**v1.0.0** · [Download packages](https://github.com/littleBlack2003/blender-skill/releases/tag/v1.0.0) · [Choose a ZIP](docs/distribution.md) · [Install](docs/install.md) · [Compatibility](docs/compatibility.md)
 
-![Isometric render of the four-hole aluminum plate produced by the demo](docs/plate.jpg)
+Use the same JSON plans from the CLI or [local MCP](docs/mcp.md). The 24 native operations do not require arbitrary Python permission on MCP. Upstream execution is a separate opt-in. The optional [Bridge 0.3.0](docs/live.md) handles live GUI inspection and separately approved editing. Background operations never edit the open GUI.
+
+| Tideway · architecture | Cove · furniture | Orbit · product |
+| --- | --- | --- |
+| ![Aqueduct](docs/showcase/tideway.jpg) | ![Lounge chair](docs/showcase/cove.jpg) | ![Record player](docs/showcase/orbit.jpg) |
+
+[Build these three scenes](docs/showcase.md) with `python tools/showcase.py --out runs/showcase`. Each plan includes a scoped assembly gate, a render and independent checks after saving. [Pi and Codex also completed a model-driven repair trial](docs/host-trials.md), identifying and drilling a missing hole from a preview.
 
 ## Try it locally
 
@@ -54,6 +60,7 @@ Actual client returns, composited against a dark background. The fixture client 
 | 0.7 | [Animation](docs/animation.md): keyframes, turntable, sampled motion, clay PNG batches and optional silent H.264 via local FFmpeg. |
 | 0.8 | [Team](docs/team.md): independent mesh publications, revision and digest checks, namespaced merge. No shared writable scene. |
 | 0.9 | [Installation](docs/install.md): preview, apply, update, conflict checks and project-local configuration. |
+| 1.0 | [Professional checks](docs/professional.md), evidence labels in the upstream catalog, [client trials](docs/host-trials.md), [compatibility CI](docs/ci.md) and reproducible ZIPs. |
 
 Read [the operation contract](skills/blender-modeling/references/operations.md). Check `operations.json`, `artifacts.json` and, for saved edits, `inspection.json`. A passing check is limited to its scope; `not_evaluated` isn't a pass. Put checks before exports. Use only trusted files.
 
@@ -103,6 +110,8 @@ python skills/blender-modeling/scripts/blender_cli.py run revise.py --input orig
 
 ## Verification
 
-Run `python -m unittest discover -s tests -v` with a local Blender install. Tested on Windows, Python 3.12 and Blender 5.0.0. Pi 1.8.0 and Codex CLI 0.176.0-alpha.10 detected the skill in a temporary trusted project. Pi's bundled MCP client and Codex app-server also called Blender tools and returned byte-verified PNGs. These were protocol tests, not autonomous model sessions. With the optional MCP environment, run `python mcp/test_stdio.py` and `python mcp/test_live.py`. The latter requires a graphical desktop and starts a temporary Blender window, testing the packaged extension, client contention, approval, editing, capture, pause and recovery. Blender 4.2, Linux and macOS still need validation.
+Run `python -B -m unittest discover -s tests -v` with a local Blender install. With the optional MCP environment, run `python mcp/test_stdio.py` and `python mcp/test_live.py`. The latter opens its own temporary Blender GUI to test approval, contention, editing, capture, pause and recovery. Model-driven trials are separate and opt-in. See [tested versions and limits](docs/compatibility.md).
+
+The [upstream catalog](docs/upstream-ops.md) separates 56 measured examples on Blender 5.0.0, 2 other smoke calls, 33 help responses, 132 routes without a passing example, and 16 unavailable host-only names. Never treat all 239 entries as verified implementations.
 
 See [UPSTREAM.md](UPSTREAM.md) for scope and third-party licenses.

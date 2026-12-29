@@ -1,6 +1,6 @@
 # Native geometry operations (V0.4)
 
-These ten operations run inside background Blender 5.0 with factory startup and automatic script execution disabled. They accept JSON data only. They need neither the upstream adapter nor `--allow-scripts`.
+These ten operations run inside background Blender 4.2 LTS or 5.0 with factory startup and automatic script execution disabled. They accept JSON data only. They need neither the upstream adapter nor `--allow-scripts`.
 
 ## Make a drilled plate
 
@@ -74,4 +74,4 @@ Sizes, radii, depths and widths are 0.01–100,000 mm. Centers default to the or
 - Export takes a **static geometry-only snapshot** of visible, evaluated meshes with faces in the active view layer at the current frame. Up to 512 meshes share the mesh budget. World transforms and scene scale are baked in meters before format-specific axis/unit conversion. OBJ coordinates are in meters. Object names are generic; materials, external textures, separate generated instances, animation, cameras and lights are not exported. Keep `model.blend` for materials and scene data.
 - The runner supplies a private, canonical output directory. Export stages inside it and exclusively creates `model.glb`, `model.obj` or `model.fbx`. Existing entries are never overwritten. Use different formats or a new directory for another export. The result includes `file` (basename), `format` and `bytes`.
 
-Run `python -B tests/test_geometry.py -v` to check the literal catalog and exercise the module directly in a temporary factory-startup Blender process. Set `BLENDER_BIN` if discovery cannot find Blender 5.0.
+Run `python -B tests/test_geometry.py -v` to check the literal catalog and exercise the module directly in a temporary factory-startup Blender process. Set `BLENDER_BIN` if discovery cannot find the desired version.

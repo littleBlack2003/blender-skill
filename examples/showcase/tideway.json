@@ -1,0 +1,49 @@
+{
+  "steps": [
+    {"op":"geo_box", "args":{"name":"Plinth", "size_mm":[610,104,8], "center_mm":[0,0,4]}},
+    {"op":"geo_bevel", "args":{"target":"Plinth", "width_mm":2, "segments":3}},
+    {"op":"geo_box", "args":{"name":"Footings", "size_mm":[40,80,8], "center_mm":[-280,0,12]}},
+    {"op":"geo_array", "args":{"target":"Footings", "count":6, "offset_mm":[112,0,0]}},
+    {"op":"geo_box", "args":{"name":"Piers", "size_mm":[26,60,104], "center_mm":[-280,0,68]}},
+    {"op":"geo_bevel", "args":{"target":"Piers", "width_mm":1.8, "segments":1}},
+    {"op":"geo_array", "args":{"target":"Piers", "count":6, "offset_mm":[112,0,0]}},
+    {"op":"geo_box", "args":{"name":"Imposts", "size_mm":[34,72,8], "center_mm":[-280,0,124]}},
+    {"op":"geo_array", "args":{"target":"Imposts", "count":6, "offset_mm":[112,0,0]}},
+
+    {"op":"geo_box", "args":{"name":"Great arcade", "size_mm":[586,60,60], "center_mm":[0,0,158]}},
+    {"op":"geo_sweep", "args":{"name":"Wide vault tool", "path_mm":[[-224,-42,128],[-224,42,128]], "radius_mm":43, "segments":48}},
+    {"op":"geo_array", "args":{"target":"Wide vault tool", "count":5, "offset_mm":[112,0,0]}},
+    {"op":"geo_boolean", "args":{"target":"Great arcade", "cutter":"Wide vault tool"}},
+    {"op":"geo_sweep", "args":{"name":"Archivolts", "radius_mm":3.5, "segments":16, "path_mm":[
+      [-271,-30,128],[-270.1,-30,137.17],[-267.42,-30,145.99],[-263.08,-30,154.11],
+      [-257.23,-30,161.23],[-250.11,-30,167.08],[-241.99,-30,171.42],[-233.17,-30,174.1],
+      [-224,-30,175],[-214.83,-30,174.1],[-206.01,-30,171.42],[-197.89,-30,167.08],
+      [-190.77,-30,161.23],[-184.92,-30,154.11],[-180.58,-30,145.99],[-177.9,-30,137.17],[-177,-30,128]
+    ]}},
+    {"op":"geo_array", "args":{"target":"Archivolts", "count":5, "offset_mm":[112,0,0]}},
+    {"op":"geo_array", "args":{"target":"Archivolts", "count":2, "offset_mm":[0,60,0]}},
+    {"op":"geo_box", "args":{"name":"String course", "size_mm":[598,76,8], "center_mm":[0,0,192]}},
+    {"op":"geo_box", "args":{"name":"Frieze", "size_mm":[590,46,6], "center_mm":[0,0,199]}},
+
+    {"op":"geo_box", "args":{"name":"Upper piers", "size_mm":[20,30,46], "center_mm":[-280,0,225]}},
+    {"op":"geo_array", "args":{"target":"Upper piers", "count":11, "offset_mm":[56,0,0]}},
+    {"op":"geo_box", "args":{"name":"Gallery", "size_mm":[580,30,28], "center_mm":[0,0,262]}},
+    {"op":"geo_sweep", "args":{"name":"Small vault tool", "path_mm":[[-252,-32,248],[-252,32,248]], "radius_mm":18, "segments":32}},
+    {"op":"geo_array", "args":{"target":"Small vault tool", "count":10, "offset_mm":[56,0,0]}},
+    {"op":"geo_boolean", "args":{"target":"Gallery", "cutter":"Small vault tool"}},
+    {"op":"geo_box", "args":{"name":"Cornice", "size_mm":[592,48,8], "center_mm":[0,0,280]}},
+    {"op":"geo_box", "args":{"name":"Channel walls", "size_mm":[580,7,22], "center_mm":[0,-19,295]}},
+    {"op":"geo_array", "args":{"target":"Channel walls", "count":2, "offset_mm":[0,38,0]}},
+    {"op":"geo_box", "args":{"name":"Copings", "size_mm":[588,12,5], "center_mm":[0,-19,308.5]}},
+    {"op":"geo_array", "args":{"target":"Copings", "count":2, "offset_mm":[0,38,0]}},
+
+    {"op":"mesh_audit", "args":{"objects":["Plinth","Gallery","Cornice"], "sizes_mm":{"Plinth":[610,104,8],"Gallery":[580,30,28],"Cornice":[592,48,8]}}},
+    {"op":"assembly_gate", "args":{
+      "root":"String course", "objects":["Great arcade","String course","Frieze"],
+      "sizes_mm":{"Great arcade":[586,60,60],"String course":[598,76,8],"Frieze":[590,46,6]},
+      "expected":[{"a":"Great arcade","b":"String course"},{"a":"String course","b":"Frieze"},
+                  {"a":"Great arcade","b":"Frieze","kind":"gap","min_mm":7.99,"max_mm":8.01}]
+    }},
+    {"op":"animate_render", "args":{"frames":[1], "width":640, "height":448}}
+  ]
+}

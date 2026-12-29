@@ -1,6 +1,6 @@
 # Animation and frame batches (V0.7)
 
-The four `animation` operations run in background Blender 5.0. The parent pipeline loads an optional `.blend` or starts empty, runs the steps in order and saves successful scene edits to `model.blend`. No camera, light, Python payload or external asset is required.
+The four `animation` operations run in background Blender 4.2 LTS and 5.0. The parent pipeline loads an optional `.blend` or starts empty, runs the steps in order and saves successful scene edits to `model.blend`. No camera, light, Python payload or external asset is required.
 
 ## Example: a rotating plate
 
@@ -50,7 +50,7 @@ All frame numbers are integers from 1 to 9999. Lists of frames and keyframe rows
 }
 ```
 
-Both edits insert or replace the specified channel keys on the assigned Blender 5 action. They leave the playback range alone. Use editable, single-user actions without object drivers or NLA tracks. Rotation keys require an Euler mode. Constraints, parenting and existing curves can affect evaluated motion.
+Both edits insert or replace the specified channel keys on the assigned action (legacy F-curves in 4.2, action slots in 5.0). They leave the playback range alone. Use editable, single-user actions without object drivers or NLA tracks. Rotation keys require an Euler mode. Constraints, parenting and existing curves can affect evaluated motion.
 
 - **`animate_report`** takes `object`, 2–256 `frames` and optional `expect_motion` (default `true`). Returns evaluated world matrices and positions, sampled path length in Blender units and the largest absolute matrix-entry change between consecutive samples. A change above `0.00001` counts as motion, including rotation or scale. The verdict is `pass` when this matches the expectation, otherwise `fail`. Sample intermediate frames: the endpoints of a full revolution alone can look stationary. This is not a continuous trajectory or mesh deformation test.
 

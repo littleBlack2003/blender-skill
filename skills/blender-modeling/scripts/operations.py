@@ -82,6 +82,12 @@ def catalog(args, allow_scripts=False):
     if upstream:
         from ops.upstream import catalog as upstream_catalog
         entries = upstream_catalog()
+        # This is reference evidence, never a claim about the user's installed Blender.
+        history = json.loads((ROOT.parent / 'references/upstream-coverage.json').read_bytes())
+        levels = {op: label for label in ('measured_example', 'smoke_example', 'help_response')
+                  for op in history[label]}
+        for entry in entries:
+            entry['evidence'] = levels.get(entry['name'], 'route_only') if entry['supported'] else 'host_only'
     else:
         entries = [dict(name=k, **v) for k, v in registry().items()]
     filtered = [v for v in entries if (not family or v['family'] == family) and (not name or v['name'] == name)]
@@ -89,11 +95,14 @@ def catalog(args, allow_scripts=False):
         raise ValueError('No matching operation; check family/name and upstream flag')
     page = filtered[offset:offset + limit]
     if not (family or name):
-        page = [{k: v[k] for k in ('name', 'family', 'summary', 'requires_scripts', 'supported') if k in v}
-                for v in page]
-    return dict(upstream=upstream, allow_scripts=allow_scripts, total=len(filtered),
-                families=sorted({e['family'] for e in entries}), operations=page,
-                next_offset=offset + limit if offset + limit < len(filtered) else None)
+        fields = ('name', 'family', 'summary', 'requires_scripts', 'supported', 'evidence')
+        page = [{k: v[k] for k in fields if k in v} for v in page]
+    result = dict(upstream=upstream, allow_scripts=allow_scripts, total=len(filtered),
+                  families=sorted({e['family'] for e in entries}), operations=page,
+                  next_offset=offset + limit if offset + limit < len(filtered) else None)
+    if upstream:
+        result['reference_blender'] = history['blender']
+    return result
 
 
 def resolve_input(root, value, extensions):

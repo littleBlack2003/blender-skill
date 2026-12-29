@@ -19,7 +19,7 @@ At most two jobs run concurrently, each limited to 15 minutes. One failure doesn
 - `tests/test_operations.py`: failed and degraded mesh checks must stop a CLI pipeline before export.
 - `mcp/test_stdio.py`: run the fixture pipeline and batch through a real local stdio client/server, check GLB and inspection outputs, compare returned PNG bytes and verify failed-step handling and source preservation.
 
-These are smoke tests, not the full suite, visual approval, live Bridge coverage or a claim that either hosted platform has already passed. Jobs use temporary files; inspect the failed step's console output rather than looking for downloadable models.
+These are smoke tests, not the full suite, visual approval or live Bridge coverage. See the [results and limitations](compatibility.md). Jobs use temporary files; inspect the failed step's console output rather than looking for downloadable models.
 
 ## Trust and updates
 
