@@ -1,4 +1,7 @@
 * text=auto eol=lf
 *.png binary
 *.jpg binary
+*.mp4 binary
 *.zip binary
+# Preserve the upstream runtime verbatim, including its original whitespace.
+skills/blender-modeling/scripts/vendor/dsh_blender_runtime/** -whitespace linguist-vendored
