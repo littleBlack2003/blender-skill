@@ -4,7 +4,7 @@
 
 A portable Blender modeling skill for Pi and Codex. Run local `bpy` scripts, render previews, then reopen the saved file in a separate Blender process to check the geometry. The CLI also works without an AI client, DSH, a server or a Blender add-on.
 
-**v0.3 live preview.** Use the standalone CLI, [local MCP server](docs/mcp.md), or the optional [Blender Skill Bridge](docs/live.md) to inspect an open scene and capture viewport or camera previews. GUI writes require separate human approval. This is not the complete DSH plugin or its operation catalog.
+**v0.9.0** adds 24 native operations, a separate opt-in upstream adapter and a [project installer](docs/install.md). Use the same JSON plans from the CLI or [local MCP](docs/mcp.md). The optional [Bridge 0.3.0](docs/live.md) still handles live GUI inspection and separately approved editing. Background operations never edit the open GUI.
 
 ![Isometric render of the four-hole aluminum plate produced by the demo](docs/plate.jpg)
 
@@ -29,14 +29,49 @@ The default plate is 100 × 60 × 20 mm with four Ø5 mm through-holes, centers 
 python skills/blender-modeling/scripts/blender_cli.py inspect runs/plate/part.blend --plate-length-mm 120 --out runs/wrong-spec
 ```
 
+## Build with operations
+
+```sh
+python skills/blender-modeling/scripts/blender_cli.py catalog --family geometry
+python skills/blender-modeling/scripts/blender_cli.py op pipeline --args-file examples/fixture.json --out runs/fixture
+python skills/blender-modeling/scripts/blender_cli.py op pipeline --args-file examples/turntable.json --out runs/turntable
+python skills/blender-modeling/scripts/blender_cli.py op batch --args-file examples/modules.json --out runs/modules
+```
+
+| Four-part fixture · Codex app-server | Drilled plate, frame 7 · Pi MCP client |
+| --- | --- |
+| ![Fixture clay preview](docs/fixture.jpg) | ![Plate turntable](docs/turntable.jpg) |
+
+[Download the 48-frame turntable video](docs/turntable.mp4) · [Reproduce it](docs/animation.md)
+
+Actual client returns, composited against a dark background. The fixture client also requested `animate_render` after the [fixture recipe](examples/fixture.json). The [turntable](examples/turntable.json) checks motion and renders four samples; [modules](examples/modules.json) publishes two independent parts for review before merging.
+
+| Milestone | Capabilities and limits |
+| --- | --- |
+| 0.4 | [Geometry](docs/geometry.md): solids, lofts, sweeps, arrays, booleans, bevels, materials, static geometry export. [Offline adapter](docs/upstream-ops.md): 223 of 239 upstream names have Python routes, **not** 223 fully tested features. Requires `--allow-scripts` to run. |
+| 0.5 | [Reference images](docs/vision.md): calibration, measurement, crop, profile, registered silhouette comparisons. |
+| 0.6 | [Assembly](docs/assembly.md): scoped mesh checks, contact, clearance, interference and connectivity with coverage reports. |
+| 0.7 | [Animation](docs/animation.md): keyframes, turntable, sampled motion, clay PNG batches and optional silent H.264 via local FFmpeg. |
+| 0.8 | [Team](docs/team.md): independent mesh publications, revision and digest checks, namespaced merge. No shared writable scene. |
+| 0.9 | [Installation](docs/install.md): preview, apply, update, conflict checks and project-local configuration. |
+
+Read [the operation contract](skills/blender-modeling/references/operations.md). Check `operations.json`, `artifacts.json` and, for saved edits, `inspection.json`. A passing check is limited to its scope; `not_evaluated` isn't a pass. Put checks before exports. Use only trusted files.
+
 ## Use with Pi or Codex
 
-Copy the whole [blender-modeling](skills/blender-modeling/) directory into `.agents/skills/blender-modeling/` inside a trusted project. Keep `SKILL.md`, `references/` and `scripts/` together. Restart the client. Pi also supports a temporary load from this checkout with `pi --skill ./skills/blender-modeling`.
+For an existing trusted project, preview the installation before applying it. Omit `--pi --codex` for the standalone skill. For MCP, first install [the host dependencies](docs/mcp.md) or add `--bootstrap` for a **new** checkout `.venv`. Keep the original checkout for MCP. No user settings or project trust decisions are changed.
+
+```sh
+python install.py --root /path/to/project --pi --codex
+python install.py --root /path/to/project --pi --codex --apply
+```
+
+Alternatively, copy the whole [blender-modeling](skills/blender-modeling/) directory into `.agents/skills/blender-modeling/` inside a trusted project. Keep `SKILL.md`, `references/` and `scripts/` together. Restart the client. Pi also supports a temporary load from this checkout with `pi --skill ./skills/blender-modeling`.
 
 - Pi: `/skill:blender-modeling Run the plate demo, open the previews and summarize the inspection.`
 - Codex: `$blender-modeling Create a 75 mm diameter vessel with a 3 mm wall. Save the scene and show two renders.`
 
-The CLI needs local command access. Visual review needs image support. Check [the script contract](skills/blender-modeling/references/workflow.md) for a minimal example. With [MCP configured](docs/mcp.md), `blender_session`, `blender_run`, `blender_inspect` and `blender_see` expose job control, mesh reports and actual PNG images. Custom Python is disabled by default on MCP.
+The CLI needs local command access. Visual review needs image support. Check [the script contract](skills/blender-modeling/references/workflow.md) for a minimal example. With [MCP configured](docs/mcp.md), `blender_session`, `blender_op`, `blender_run`, `blender_inspect` and `blender_see` expose the catalog, job control, mesh reports and actual PNG images. Custom Python is disabled by default on MCP.
 
 ## Connect an open Blender window
 

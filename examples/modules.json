@@ -1,0 +1,12 @@
+{
+  "items": [
+    {"steps": [
+      {"op": "geo_box", "args": {"name": "Foot", "size_mm": [100, 60, 8]}},
+      {"op": "team_publish", "args": {"module_id": "base", "spec": "example", "revision": "r1", "objects": ["Foot"]}}
+    ]},
+    {"steps": [
+      {"op": "geo_box", "args": {"name": "Top", "size_mm": [60, 40, 6], "center_mm": [0, 0, 7]}},
+      {"op": "team_publish", "args": {"module_id": "cap", "spec": "example", "revision": "r1", "objects": ["Top"]}}
+    ]}
+  ]
+}

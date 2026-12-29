@@ -91,13 +91,18 @@ class Live:
             tmp.write_bytes(encoded)
             tmp.replace(request)
             while time.monotonic() < deadline:
-                if reply.is_file():
-                    if reply.is_symlink() or reply.stat().st_size > 6 * 1024 * 1024:
-                        raise ValueError('Invalid live reply')
-                    message = json.loads(reply.read_text(encoding='utf-8'))
-                    if 'error' in message:
-                        raise RuntimeError(message['error'])
-                    return message['data']
+                try:
+                    if reply.is_file():
+                        if reply.is_symlink() or reply.stat().st_size > 6 * 1024 * 1024:
+                            raise ValueError('Invalid live reply')
+                        message = json.loads(reply.read_text(encoding='utf-8'))
+                        if 'error' in message:
+                            raise RuntimeError(message['error'])
+                        return message['data']
+                except (PermissionError, FileNotFoundError):
+                    # On Windows, a renamed reply may briefly be visible but locked.
+                    # Only poll this same reply; never resend a possibly committed edit.
+                    pass
                 if not folder.exists():
                     break
                 await asyncio.sleep(0.05)

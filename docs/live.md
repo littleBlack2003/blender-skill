@@ -6,7 +6,7 @@ This optional extension connects **one explicitly selected open Blender process*
 
 ## 1. Read-only first · 先以只读方式连接
 
-1. Install the [MCP environment](mcp.md) in the checkout. Use the v0.3 server and extension together. In Blender, **Edit → Preferences → Get Extensions → menu → Install from Disk**. Select `dist/blender_skill_bridge-0.3.0.zip` without extracting it. Enable **Blender Skill Bridge**.
+1. Install the [MCP environment](mcp.md) in the checkout. The v0.9 server still uses Bridge 0.3.0; background operations do not require the bridge. In Blender, **Edit → Preferences → Get Extensions → menu → Install from Disk**. Select `dist/blender_skill_bridge-0.3.0.zip` without extracting it. Enable **Blender Skill Bridge**.
 2. Open a trusted project copy. In the 3D View press **N → Skill → Connect Read Only**. Note the short instance ID. The panel is not in the Properties editor.
 3. Add `"--live"` to the MCP server's existing `args` in Pi or Codex. Restart the client. Replace the example paths with absolute paths. `--workspace` is still required for file jobs.
 

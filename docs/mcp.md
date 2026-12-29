@@ -4,6 +4,8 @@ Optional stdio server for Pi and Codex. By default it starts background Blender 
 
 可选服务，仅在本机通过标准输入输出通信。以下示例假设仓库在 `D:/tools/blender-skill`，可信工作目录为 `D:/projects/scene`。请替换为自己的绝对路径。**工作目录必须事先存在**，建议使用只含待处理副本的独立文件夹。
 
+For project-local configuration see the [dry-run installer · 项目级安装器](install.md). The manual instructions below use user-level settings instead. Use one configuration per client, not both.
+
 ## 1. Install · 安装
 
 From the checkout, create a **host** Python 3.10+ environment, not a Blender environment:
@@ -36,7 +38,7 @@ Merge the following entry into the existing file; **do not overwrite unrelated s
 }
 ```
 
-Run `pi mcp list --json` or `/mcp` and check that the server is connected with four tools. Pi may display a name such as `mcp__blender__blender_run`.
+Run `pi mcp list --json` or `/mcp` and check that the server is connected with five tools (six with optional live Python). Pi may display a name such as `mcp__blender__blender_run`.
 
 ### Codex — `~/.codex/config.toml`
 
@@ -70,9 +72,22 @@ blender_inspect  {"source":"<directory>/part.blend","plate_length_mm":100}
 - For a trusted saved scene, submit `{"action":"submit","kind":"preview","source":"example.blend"}`. Once completed, request `front.png`, `top.png` or `isometric.png` with `blender_see`. These are neutral mesh previews, not the original scene's lighting or live viewport. Only a listed PNG up to 4 MiB can be returned. Client/model image support is required.
 - Each connection accepts **one active job** and remembers 64 recent jobs. Files stay on disk after disconnect; remove unneeded output directories yourself. The default process timeout is 180 seconds **per stage**, configurable with `--timeout 300`. On `state=failed`, check `error` and the stage log in the job directory. If a request was rejected, check the MCP tool error instead.
 
+## 4. Discover operations · 发现算子
+
+```text
+blender_op  {"op":"catalog","args":{"family":"geometry"}}
+blender_op  {"op":"pipeline","args":{"steps":[{"op":"geo_box","args":{"name":"Base","size_mm":[80,40,8]}},{"op":"mesh_audit","args":{"objects":["Base"]}},{"op":"animate_render","args":{"frames":[1]}}]}}
+blender_run {"action":"wait","job_id":"<job_id>"}
+blender_see {"job_id":"<job_id>","filename":"frame_0001.png"}
+```
+
+`catalog` is immediate. All other `blender_op` calls start **background** jobs; `source` is optional. Wait until terminal. Review `verdict`, `operation`, `files` and `operations.json`. For batch images use the exact relative filename, e.g. `item-01/frame_0001.png`. See [recipes and limits](../skills/blender-modeling/references/operations.md).
+
+算子不连接 GUI。按 `name` 查询参数示例和顶层类型；按 `family` 查询同类操作。失败或证据不足会停止后续步骤。`--allow-scripts` 同时放开自定义脚本与 [上游适配器](upstream-ops.md)，上游 `params` 不受工作目录限制。默认不要开启。
+
 ## Security · 安全边界
 
-For background jobs, all input names must be relative to `--workspace`. Absolute paths, `..` and links resolving outside it are rejected. This limits **tool arguments**, not Blender's filesystem access. Use trusted projects only; a `.blend` may reference other files. The server starts Blender with `--disable-autoexec` and factory startup settings. MCP responses, including returned images, may be forwarded by your client to a model provider.
+For native background jobs, all input names must be relative to `--workspace`. Absolute paths, `..` and links resolving outside it are rejected. This limits **tool arguments**, not Blender's filesystem access. Use trusted projects only; a `.blend` may reference other files. The server starts Blender with `--disable-autoexec` and factory startup settings. MCP responses, including returned images, may be forwarded by your client to a model provider.
 
 Custom Python is **disabled by default**. Only a human operator should opt in by adding `"--allow-scripts"` to the server argument array. This grants arbitrary Python execution as your OS user, **not a sandbox**. After review, `blender_run` accepts `{"action":"submit","kind":"script","script":"build.py","args":["--width-mm","80"]}` and an optional `source` path. Follow [the script contract](../skills/blender-modeling/references/workflow.md); check outputs separately.
 

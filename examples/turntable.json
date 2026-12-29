@@ -1,0 +1,14 @@
+{
+  "steps": [
+    {"op": "geo_box", "args": {"name": "Plate", "size_mm": [80, 40, 8]}},
+    {"op": "geo_cylinder", "args": {"name": "Drill", "radius_mm": 5, "depth_mm": 12, "center_mm": [-24, 0, 0]}},
+    {"op": "geo_array", "args": {"target": "Drill", "count": 3, "offset_mm": [24, 0, 0]}},
+    {"op": "geo_boolean", "args": {"target": "Plate", "cutter": "Drill", "operation": "DIFFERENCE"}},
+    {"op": "geo_bevel", "args": {"target": "Plate", "width_mm": 0.6, "segments": 3}},
+    {"op": "geo_material", "args": {"target": "Plate", "name": "Steel", "color": [0.42, 0.53, 0.73], "metallic": 0.8, "roughness": 0.25}},
+    {"op": "mesh_audit", "args": {"objects": ["Plate"], "sizes_mm": {"Plate": [80, 40, 8]}}},
+    {"op": "animate_turntable", "args": {"object": "Plate", "start": 1, "end": 49, "axis": "Z", "degrees": 360}},
+    {"op": "animate_report", "args": {"object": "Plate", "frames": [1, 13, 25, 37, 49], "expect_motion": true}},
+    {"op": "animate_render", "args": {"object": "Plate", "frames": [1, 7, 13, 19], "width": 320, "height": 240}}
+  ]
+}

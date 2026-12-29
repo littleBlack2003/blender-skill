@@ -4,7 +4,7 @@
 
 一套面向 Pi 和 Codex 的通用技能。让 Agent 编写 Blender Python 脚本、在后台执行、生成预览图，再用独立进程重开保存的工程，检查实际几何。命令行工具也可以独立使用，不需要 DSH、服务端、Blender 插件或模型密钥。
 
-**v0.3 实时桥接预览版。** 在命令行和[本地 MCP 服务](docs/mcp.md)之外，新增可选的 [Blender 实时桥接](docs/live.md)。可读取打开的场景、选择集和画面，获得单独授权后可直接编辑。尚未移植完整的上游算子库。
+**v0.9.0** 提供 24 个原生算子、一个需单独授权的上游适配器，以及[项目安装器](docs/install.md)。CLI 和 [MCP](docs/mcp.md) 共用 JSON 建模方案。实时读取与授权编辑继续使用 [Bridge 0.3.0](docs/live.md)，后台算子不会修改当前 GUI。
 
 ![示例脚本生成的铝合金四孔板](docs/plate.jpg)
 
@@ -32,9 +32,44 @@ python skills/blender-modeling/scripts/blender_cli.py --blender "C:/Program File
 - `inspection.json`：重新打开工程后测得的包围盒、拓扑统计、孔位与圆角抽样结果及限制。
 - `*.log`：每个脚本的执行日志。
 
+## 用算子建模
+
+```sh
+python skills/blender-modeling/scripts/blender_cli.py catalog --family geometry
+python skills/blender-modeling/scripts/blender_cli.py op pipeline --args-file examples/fixture.json --out runs/fixture
+python skills/blender-modeling/scripts/blender_cli.py op pipeline --args-file examples/turntable.json --out runs/turntable
+python skills/blender-modeling/scripts/blender_cli.py op batch --args-file examples/modules.json --out runs/modules
+```
+
+| Codex app-server：四件装配 | Pi 内置 MCP 客户端：三孔板转台第 7 帧 |
+| --- | --- |
+| ![装配灰模](docs/fixture.jpg) | ![转台灰模](docs/turntable.jpg) |
+
+[下载 48 帧转台动画](docs/turntable.mp4) · [复现方法](docs/animation.md)
+
+上图是客户端实际返回的透明 PNG 加深色背景。[四件装配](examples/fixture.json)先核对四处接触和一道间隙，再导出 GLB；上图在此基础上追加了 `animate_render`。[转台](examples/turntable.json)检查运动并渲染四帧。[分件示例](examples/modules.json)用两个独立进程分别发布零件，供审核后合并。
+
+| 版本 | 功能与限制 |
+| --- | --- |
+| V0.4 | [几何建模](docs/geometry.md)：实体、放样、扫掠、阵列、布尔、倒角、材质、静态网格导出。[上游适配](docs/upstream-ops.md)：239 项中 223 项有 Python 调用路径，**不等于 223 项均已实测**。调用需 `--allow-scripts`。 |
+| V0.5 | [参考图](docs/vision.md)：标定、量测、裁剪、轮廓分析、同视角对齐后的差异定位。 |
+| V0.6 | [装配验收](docs/assembly.md)：网格、接触、间隙、干涉、连通和检查覆盖率。复杂重叠无法判断时返回证据不足。 |
+| V0.7 | [动画与渲染](docs/animation.md)：关键帧、转台、运动抽检、灰模 PNG 序列，可选本地 FFmpeg 编码无声 MP4。 |
+| V0.8 | [多 Agent 分件协作](docs/team.md)：分别发布静态网格、核验版本与哈希、按命名空间合并。不共写同一个工程。 |
+| V0.9 | [项目安装器](docs/install.md)：先预览再写入、托管升级、冲突检查和项目级客户端配置。 |
+
+[算子调用约定](skills/blender-modeling/references/operations.md)：`pipeline` 在同一场景跑 1–32 步；`batch` 按顺序在不同进程处理 1–16 份方案。把验收步骤放在导出前。查看 `operations.json`、`artifacts.json`，若有新工程再看 `inspection.json`。`not_evaluated` 表示未做质量判定，不是通过。
+
 ## 在 Pi 和 Codex 中使用
 
-把整个 `skills/blender-modeling/` 复制到受信任项目的 `.agents/skills/blender-modeling/` 下，保留脚本与参考资料，重新启动客户端。也可以在本仓库临时运行 `pi --skill ./skills/blender-modeling`。
+从仓库目录执行，路径换成已存在的可信项目。第一行仅预览，第二行才写入。只装技能时省略 `--pi --codex`。使用 MCP 时先[安装宿主依赖](docs/mcp.md)，或在仓库没有 `.venv` 时加 `--bootstrap` 新建环境。安装器不改变用户级配置和信任决策，MCP 会引用原仓库，不能移走。
+
+```powershell
+python install.py --root "D:\Projects\Scene" --pi --codex
+python install.py --root "D:\Projects\Scene" --pi --codex --apply
+```
+
+也可以手动把整个 `skills/blender-modeling/` 复制到受信任项目的 `.agents/skills/blender-modeling/` 下，保留脚本与参考资料，重新启动客户端。也可以在本仓库临时运行 `pi --skill ./skills/blender-modeling`。
 
 Pi 示例：
 
@@ -57,6 +92,7 @@ $blender-modeling 创建一只直径 75 mm、壁厚 3 mm 的圆筒，保存工�
 | 工具 | 当前功能 |
 | --- | --- |
 | `blender_session` | 后台自检、实例发现、连接、写入授权申请、快照和释放 |
+| `blender_op` | 查询算子、执行单步、流水线或批处理，使用 `blender_run` 等待结果 |
 | `blender_run` | 提交四孔板示例、已有工程灰模预览或已授权的脚本；查看、等待、取消任务 |
 | `blender_inspect` | 后台重开工程检查网格；实时读取场景、活动对象和选中对象 |
 | `blender_see` | 取回任务 PNG 或实时 GPU 视口、相机预览 |

@@ -11,15 +11,38 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from jobs import find_blender
+from live import Live
 from test_stdio import SERVER, call
 
 REPO = SERVER.parents[1]
+
+
+class MailboxTests(unittest.IsolatedAsyncioTestCase):
+    async def test_locked_reply_never_resubmits(self):
+        with tempfile.TemporaryDirectory() as directory:
+            client = Live(writable=True)
+            client.root = Path(directory)
+            client.attached = 'a' * 32
+            (client.root / client.attached).mkdir()
+            writes = []
+
+            def deliver(tmp, dest):
+                writes.append(dest)
+                dest.with_suffix('.reply').write_text('{"data": 42}')
+
+            with patch.object(client, 'status', return_value=dict(generation='g', paused=False)), \
+                    patch.object(Path, 'replace', deliver), \
+                    patch.object(Path, 'read_text', side_effect=[PermissionError(), '{"data": 42}']):
+                result = await client.exchange('python', {'code': 'result=42'}, timeout=2)
+            self.assertEqual(result, 42)
+            self.assertEqual(len(writes), 1)
 
 
 class LiveTests(unittest.IsolatedAsyncioTestCase):
@@ -66,6 +89,8 @@ class LiveTests(unittest.IsolatedAsyncioTestCase):
         async with stdio_client(params) as pipes, ClientSession(*pipes) as c:
             await c.initialize()
             names = {tool.name for tool in (await c.list_tools()).tools}
+            self.assertIn('blender_op', names)
+            self.assertEqual(len(names), 6 if writer else 5)
             self.assertEqual('blender_py' in names, writer)
             for _ in range(100):
                 sessions = await call(c, 'blender_session', action='list')

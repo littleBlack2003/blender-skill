@@ -10,6 +10,7 @@ from tempfile import mkdtemp
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills' / 'blender-modeling' / 'scripts'))
 from blender_cli import SCRIPTS, blender_command, check_views, find_blender
+import operations
 
 
 def local_file(root, name, suffix):
@@ -44,13 +45,14 @@ class Job:
         self.result = dict(job_id=self.out.name, directory=self.out.name, kind=kind, state='running')
         self.task = None
 
-    async def stage(self, script=None, source=None, extra=()):
+    async def stage(self, script=None, source=None, extra=(), out=None):
+        out = out or self.out
         name = script.stem if script else 'doctor'
         self.result['stage'] = name
-        cmd = blender_command(find_blender(), script=script, source=source, out=self.out, extra=extra)
-        log = self.out / f'{name}.log'
+        cmd = blender_command(find_blender(), script=script, source=source, out=out, extra=extra)
+        log = out / f'{name}.log'
         with log.open('xb') as stream:
-            proc = await asyncio.create_subprocess_exec(*cmd, cwd=self.out, stdin=subprocess.DEVNULL,
+            proc = await asyncio.create_subprocess_exec(*cmd, cwd=out, stdin=subprocess.DEVNULL,
                                                         stdout=stream, stderr=subprocess.STDOUT)
             try:
                 code = await asyncio.wait_for(proc.wait(), timeout=self.timeout)
@@ -62,11 +64,37 @@ class Job:
                         proc.kill()
                     await proc.wait()
         if code:
-            raise RuntimeError(f'Blender exited with {code}; see {log.name}')
+            detail = ''
+            if name == 'op_runner' and (out / 'operations.json').is_file():
+                detail = operations.read_summary(out).get('error', '')[:500]
+            raise RuntimeError(f'Blender exited with {code}; see {log.name}. {detail}'.rstrip())
 
-    async def run(self, source=None, length=None, script=None, args=()):
+    async def operate(self, items):
+        summaries = []
+        for i, (source, steps) in enumerate(items, 1):
+            out = self.out
+            if self.kind == 'batch':
+                self.result.update(item=i, total=len(items))
+                out = self.out / f'item-{i:02d}'
+                out.mkdir()
+            digest = operations.save_request(out, steps)
+            await self.stage(SCRIPTS / 'op_runner.py', source, extra=[digest], out=out)
+            summary = operations.read_summary(out)
+            if summary['model']:
+                model = local_file(out, summary['model'], '.blend')
+                await self.stage(SCRIPTS / 'inspect_scene.py', model, out=out)
+            summaries.append(await asyncio.to_thread(operations.finish, out, summary))
+            if summary['overall'] in ('fail', 'degraded'):
+                break
+        result = (operations.batch_report(self.out, summaries, len(items))
+                  if self.kind == 'batch' else summaries[0])
+        self.result.update(operation=result, verdict=result['overall'])
+
+    async def run(self, source=None, length=None, script=None, args=(), items=None):
         try:
-            if self.kind == 'doctor':
+            if self.kind in ('op', 'batch'):
+                await self.operate(items)
+            elif self.kind == 'doctor':
                 await self.stage()
                 text = (self.out / 'doctor.log').read_text(encoding='utf-8', errors='replace')
                 ready = next((line for line in text.splitlines() if line.startswith('Blender API ready:')), None)
@@ -93,7 +121,14 @@ class Job:
         except Exception as exc:
             self.result.update(state='failed', error=str(exc))
         finally:
-            self.result['files'] = sorted(p.name for p in self.out.iterdir() if not p.is_symlink() and p.is_file())[:100]
+            paths = [p for p in self.out.iterdir() if not p.is_symlink() and p.is_file()]
+            if self.kind == 'batch':
+                for directory in self.out.glob('item-??'):
+                    if directory.is_dir() and not directory.is_symlink():
+                        paths.extend(p for p in directory.iterdir() if p.is_file() and not p.is_symlink())
+            self.result['files'] = sorted(p.relative_to(self.out).as_posix() for p in paths)[:256]
+            if len(paths) > 256:
+                self.result['files_truncated'] = True
 
     async def wait(self, seconds=20):
         # A short client wait is not the job's runtime limit. A timeout leaves the job active.

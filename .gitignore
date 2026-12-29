@@ -9,6 +9,7 @@ __pycache__/
 /blender-????????/
 *.exr
 *.mp4
+!/docs/turntable.mp4
 *.png
 .vscode/
 .idea/

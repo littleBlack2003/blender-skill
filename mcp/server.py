@@ -10,7 +10,7 @@ from mcp.server.fastmcp import FastMCP, Image
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from jobs import Jobs, local_file
+from jobs import Jobs, local_file, operations
 from live import Live
 
 Length = Annotated[float, Field(ge=40, le=10000, allow_inf_nan=False)]
@@ -73,6 +73,24 @@ def make_server(workspace, *, allow_scripts=False, timeout=180, live=False, allo
             assign JSON-compatible result. Check ok, snapshot and recovery. Never retry an uncertain edit.
             """
             return await bridge.request('python', code=code)
+
+    @server.tool()
+    async def blender_op(op: str = 'catalog', args: dict[str, Any] | None = None,
+                         source: str | None = None) -> dict[str, Any]:
+        """Discover or submit a background operation. catalog accepts family/name, optional upstream=true,
+        offset and limit; query by name for an example. pipeline uses args.steps=[{op,args},...].
+        batch uses args.items=[{source?,steps},...] in separate processes. Only use trusted inputs.
+        For executable ops, poll blender_run wait with job_id and read verdict, not just state.
+        Native file inputs are workspace-relative. upstream_call is unrestricted and needs --allow-scripts.
+        """
+        params = args or {}
+        if op == 'catalog':
+            if source is not None:
+                raise ValueError('catalog does not open a scene')
+            return operations.catalog(params, allow_scripts)
+        path = local_file(workspace, source, '.blend') if source is not None else None
+        items = operations.plan(workspace, op, params, path, allow_scripts)
+        return jobs.submit('batch' if op == 'batch' else 'op', items=items).result.copy()
 
     @server.tool()
     async def blender_run(action: Literal['submit', 'status', 'wait', 'cancel'],

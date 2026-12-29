@@ -84,11 +84,56 @@ def check_views(out):
             raise ValueError(f'Expected a 640x480 PNG: {path}')
 
 
+def run_operation(exe, opts):
+    import operations
+
+    raw = opts.args_file.read_text(encoding='utf-8-sig') if opts.args_file else opts.args
+    params = json.loads(raw)
+    if not isinstance(params, dict):
+        raise ValueError('Operation arguments must be a JSON object')
+    source = file_path(opts.input, '.blend') if opts.input else None
+    items = operations.plan(Path.cwd().resolve(), opts.name, params, source, opts.allow_scripts)
+    root = opts.out.expanduser().resolve()
+    root.mkdir(parents=True, exist_ok=False)
+    print(f'Output: {root}', flush=True)
+    summaries = []
+    for i, (source, steps) in enumerate(items, 1):
+        out = root
+        if opts.name == 'batch':
+            out = root / f'item-{i:02d}'
+            out.mkdir()
+        digest = operations.save_request(out, steps)
+        invoke(exe, script=SCRIPTS / 'op_runner.py', source=source, out=out, extra=[digest])
+        summary = operations.read_summary(out)
+        if summary['model']:
+            inspect_scene(exe, file_path(out / summary['model'], '.blend'), out, None)
+        summaries.append(operations.finish(out, summary))
+        if summary['overall'] in ('fail', 'degraded'):
+            break
+    result = operations.batch_report(root, summaries, len(items)) if opts.name == 'batch' else summaries[0]
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return operations.exit_code(result['overall'])
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--blender', help='absolute path to the Blender executable')
     subs = parser.add_subparsers(dest='command', required=True)
     subs.add_parser('doctor', help='check Blender discovery and start bpy')
+    catalog = subs.add_parser('catalog', help='discover typed operations without Blender')
+    catalog.add_argument('--family')
+    catalog.add_argument('--name')
+    catalog.add_argument('--upstream', action='store_true')
+    catalog.add_argument('--offset', type=int, default=0)
+    catalog.add_argument('--limit', type=int, default=50)
+    op = subs.add_parser('op', help='run a named op, pipeline or batch in a fresh process')
+    op.add_argument('name')
+    params = op.add_mutually_exclusive_group()
+    params.add_argument('--args', default='{}', help='JSON object')
+    params.add_argument('--args-file', type=Path, help='file containing a JSON object')
+    op.add_argument('--out', type=Path, required=True)
+    op.add_argument('--input', help='optional existing .blend file')
+    op.add_argument('--allow-scripts', action='store_true', help='DANGER: allow trusted upstream runtime calls')
     for name in ('demo', 'inspect', 'preview', 'run'):
         sub = subs.add_parser(name)
         sub.add_argument('--out', type=Path, required=True, help='new output directory (must not exist)')
@@ -109,7 +154,14 @@ def main(argv):
     length = args.length_mm if args.command == 'demo' else getattr(args, 'plate_length_mm', None)
     if length is not None and (not math.isfinite(length) or length < 40):
         parser.error('Plate length must be finite and at least 40 mm')
+    if args.command == 'catalog':
+        import operations
+        query = {k: getattr(args, k) for k in ('family', 'name', 'offset', 'limit', 'upstream')}
+        print(json.dumps(operations.catalog(query), indent=2, ensure_ascii=False))
+        return 0
     exe = find_blender(args.blender)
+    if args.command == 'op':
+        return run_operation(exe, args)
     if args.command == 'doctor':
         print(f'Executable: {exe}', flush=True)
         invoke(exe)
